@@ -1,0 +1,13 @@
+# Ignore specs, docs, plans, superpowers, and assessment prompt files from git
+docs/
+.superpowers/
+.agents/
+scratch/
+AI in 5 Days Assessment Agent.md
+*.log
+*.db
+.pytest_cache/
+__pycache__/
+venv/
+.venv/
+.env
