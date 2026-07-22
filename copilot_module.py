@@ -18,10 +18,19 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor, ConsoleSpanExpor
 
 load_dotenv()
 
+class DynamicConsoleSpanExporter(ConsoleSpanExporter):
+    def export(self, spans):
+        for span in spans:
+            try:
+                sys.stdout.write(self.formatter(span) + "\n")
+            except Exception:
+                pass
+        return trace.export.SpanExportResult.SUCCESS
+
 # Initialize OpenTelemetry TracerProvider
 if not isinstance(trace.get_tracer_provider(), TracerProvider):
     provider = TracerProvider()
-    processor = SimpleSpanProcessor(ConsoleSpanExporter())
+    processor = SimpleSpanProcessor(DynamicConsoleSpanExporter())
     provider.add_span_processor(processor)
     trace.set_tracer_provider(provider)
     atexit.register(provider.shutdown)
