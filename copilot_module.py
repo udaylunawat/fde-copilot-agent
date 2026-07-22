@@ -35,8 +35,8 @@ if not isinstance(trace.get_tracer_provider(), TracerProvider):
     trace.set_tracer_provider(provider)
     atexit.register(provider.shutdown)
 
-FLASH_MODEL = "gemini-2.5-flash"
-PRO_MODEL = "gemini-2.5-pro"
+FLASH_MODEL = "gemini-3.6-flash"
+PRO_MODEL = "gemini-3.1-pro-preview"
 
 # ------------------------------------------------------------------------------
 # Tool Schemas & Input Models
@@ -446,13 +446,6 @@ class SQLiteSessionStore:
     def _get_db(self):
         conn = sqlite3.connect(self.db_path)
         try:
-            yield conn
-            conn.commit()
-        finally:
-            conn.close()
-
-    def _init_db(self) -> None:
-        with self._get_db() as conn:
             cursor = conn.cursor()
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS fde_copilot_sessions (
@@ -461,6 +454,14 @@ class SQLiteSessionStore:
                     updated_at TIMESTAMP
                 )
             """)
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+    def _init_db(self) -> None:
+        with self._get_db() as conn:
+            pass
 
     def save_snapshot(self, session_id: str, data: dict) -> None:
         if not session_id or not isinstance(session_id, str):
@@ -499,7 +500,7 @@ class SQLiteSessionStore:
 class HistoryCompactor:
     def __init__(self, model_name: Optional[str] = None):
         load_dotenv()
-        self.model_name = model_name or os.getenv("FLASH_MODEL", "gemini-2.5-flash")
+        self.model_name = model_name or os.getenv("FLASH_MODEL", "gemini-3.6-flash")
         api_key = os.getenv("GEMINI_API_KEY", "")
         self.client = genai.Client(api_key=api_key) if api_key else None
 
