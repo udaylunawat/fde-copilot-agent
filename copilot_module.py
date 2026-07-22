@@ -547,11 +547,17 @@ async def async_consolidate_memory(session_id: str, store: Optional[SQLiteSessio
     if store is None:
         store = SQLiteSessionStore()
 
+    if not os.path.exists(store.db_path) and store.db_path != ":memory:":
+        return {"status": "skipped", "reason": "db_not_found"}
+
     snapshot = store.load_snapshot(session_id)
     if not snapshot:
         snapshot = {"session_id": session_id, "consolidated": False, "history": []}
 
     await asyncio.sleep(0.01)
+
+    if not os.path.exists(store.db_path) and store.db_path != ":memory:":
+        return {"status": "skipped", "reason": "db_not_found"}
 
     snapshot["consolidated"] = True
     snapshot["consolidated_at"] = datetime.now(timezone.utc).isoformat()
