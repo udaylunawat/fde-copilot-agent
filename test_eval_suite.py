@@ -127,19 +127,20 @@ def test_hitl_gate_interception_unapproved():
     if os.path.exists(test_db):
         os.remove(test_db)
 
-    orchestrator = FDEOrchestrator(db_path=test_db)
-    result = orchestrator.run(
-        user_prompt="Apply remediation patch PATCH-808 to projects/prod-gcp/firewalls/default",
-        session_id="sess_hitl_1",
-        human_confirmed=False
-    )
+    try:
+        orchestrator = FDEOrchestrator(db_path=test_db)
+        result = orchestrator.run(
+            user_prompt="Apply remediation patch PATCH-808 to projects/prod-gcp/firewalls/default",
+            session_id="sess_hitl_1",
+            human_confirmed=False
+        )
 
-    assert result["status"] == "AWAITING_HUMAN_APPROVAL"
-    assert "execute_remediation_patch" in result["tools_invoked"]
-    assert "HITL INTERCEPTION" in result["response"]
-
-    if os.path.exists(test_db):
-        os.remove(test_db)
+        assert result["status"] == "AWAITING_HUMAN_APPROVAL"
+        assert "execute_remediation_patch" in result["tools_invoked"]
+        assert "HITL INTERCEPTION" in result["response"]
+    finally:
+        if os.path.exists(test_db):
+            os.remove(test_db)
 
 
 # Test 6: HITL Gate Interception (Approved Execution)
@@ -148,19 +149,20 @@ def test_hitl_gate_interception_approved():
     if os.path.exists(test_db):
         os.remove(test_db)
 
-    orchestrator = FDEOrchestrator(db_path=test_db)
-    result = orchestrator.run(
-        user_prompt="Apply remediation patch PATCH-808 to projects/prod-gcp/firewalls/default",
-        session_id="sess_hitl_2",
-        human_confirmed=True
-    )
+    try:
+        orchestrator = FDEOrchestrator(db_path=test_db)
+        result = orchestrator.run(
+            user_prompt="Apply remediation patch PATCH-808 to projects/prod-gcp/firewalls/default",
+            session_id="sess_hitl_2",
+            human_confirmed=True
+        )
 
-    assert result["status"] == "success"
-    assert result["details"]["execution_status"] == "APPLIED"
-    assert "PATCH-808" in result["details"]["patch_id"]
-
-    if os.path.exists(test_db):
-        os.remove(test_db)
+        assert result["status"] == "success"
+        assert result["details"]["execution_status"] == "APPLIED"
+        assert "PATCH-808" in result["details"]["patch_id"]
+    finally:
+        if os.path.exists(test_db):
+            os.remove(test_db)
 
 
 # Test 7: SQLite Session Store Snapshot Persistence & CRUD Operations
@@ -169,25 +171,26 @@ def test_sqlite_session_store_crud():
     if os.path.exists(test_db):
         os.remove(test_db)
 
-    store = SQLiteSessionStore(db_path=test_db)
+    try:
+        store = SQLiteSessionStore(db_path=test_db)
 
-    sess_id = "sess_sqlite_99"
-    payload = {"history": ["hello"], "user_id": "u123"}
-    store.save_snapshot(sess_id, payload)
+        sess_id = "sess_sqlite_99"
+        payload = {"history": ["hello"], "user_id": "u123"}
+        store.save_snapshot(sess_id, payload)
 
-    loaded = store.load_snapshot(sess_id)
-    assert loaded["user_id"] == "u123"
-    assert loaded["history"] == ["hello"]
+        loaded = store.load_snapshot(sess_id)
+        assert loaded["user_id"] == "u123"
+        assert loaded["history"] == ["hello"]
 
-    payload["history"].append("world")
-    store.save_snapshot(sess_id, payload)
-    updated = store.load_snapshot(sess_id)
-    assert len(updated["history"]) == 2
+        payload["history"].append("world")
+        store.save_snapshot(sess_id, payload)
+        updated = store.load_snapshot(sess_id)
+        assert len(updated["history"]) == 2
 
-    assert store.load_snapshot("missing_sess") == {}
-
-    if os.path.exists(test_db):
-        os.remove(test_db)
+        assert store.load_snapshot("missing_sess") == {}
+    finally:
+        if os.path.exists(test_db):
+            os.remove(test_db)
 
 
 # Test 8: History Compactor Sliding Token Window & Summarization
