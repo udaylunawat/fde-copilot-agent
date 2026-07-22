@@ -4,6 +4,8 @@ import json
 import time
 import sqlite3
 import asyncio
+import atexit
+from contextlib import contextmanager
 import structlog
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
@@ -12,16 +14,17 @@ import google.genai as genai
 from dotenv import load_dotenv
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor, ConsoleSpanExporter
 
 load_dotenv()
 
 # Initialize OpenTelemetry TracerProvider
 if not isinstance(trace.get_tracer_provider(), TracerProvider):
     provider = TracerProvider()
-    processor = BatchSpanProcessor(ConsoleSpanExporter())
+    processor = SimpleSpanProcessor(ConsoleSpanExporter())
     provider.add_span_processor(processor)
     trace.set_tracer_provider(provider)
+    atexit.register(provider.shutdown)
 
 FLASH_MODEL = "gemini-2.5-flash"
 PRO_MODEL = "gemini-2.5-pro"
@@ -430,8 +433,17 @@ class SQLiteSessionStore:
         self.db_path = db_path
         self._init_db()
 
+    @contextmanager
+    def _get_db(self):
+        conn = sqlite3.connect(self.db_path)
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
     def _init_db(self) -> None:
-        with sqlite3.connect(self.db_path) as conn:
+        with self._get_db() as conn:
             cursor = conn.cursor()
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS fde_copilot_sessions (
@@ -440,7 +452,6 @@ class SQLiteSessionStore:
                     updated_at TIMESTAMP
                 )
             """)
-            conn.commit()
 
     def save_snapshot(self, session_id: str, data: dict) -> None:
         if not session_id or not isinstance(session_id, str):
@@ -451,7 +462,7 @@ class SQLiteSessionStore:
         serialized = json.dumps(data)
         now_iso = datetime.now(timezone.utc).isoformat()
 
-        with sqlite3.connect(self.db_path) as conn:
+        with self._get_db() as conn:
             cursor = conn.cursor()
             cursor.execute("""
                 INSERT INTO fde_copilot_sessions (session_id, snapshot_data, updated_at)
@@ -460,13 +471,12 @@ class SQLiteSessionStore:
                     snapshot_data = excluded.snapshot_data,
                     updated_at = excluded.updated_at
             """, (session_id, serialized, now_iso))
-            conn.commit()
 
     def load_snapshot(self, session_id: str) -> dict:
         if not session_id or not isinstance(session_id, str):
             raise ValueError("session_id must be a non-empty string.")
 
-        with sqlite3.connect(self.db_path) as conn:
+        with self._get_db() as conn:
             cursor = conn.cursor()
             cursor.execute("""
                 SELECT snapshot_data FROM fde_copilot_sessions WHERE session_id = ?
