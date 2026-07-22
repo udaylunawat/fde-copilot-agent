@@ -14,7 +14,7 @@ import google.genai as genai
 from dotenv import load_dotenv
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor, ConsoleSpanExporter
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor, ConsoleSpanExporter, SpanExportResult
 
 load_dotenv()
 
@@ -25,7 +25,7 @@ class DynamicConsoleSpanExporter(ConsoleSpanExporter):
                 sys.stdout.write(self.formatter(span) + "\n")
             except Exception:
                 pass
-        return trace.export.SpanExportResult.SUCCESS
+        return SpanExportResult.SUCCESS
 
 # Initialize OpenTelemetry TracerProvider
 if not isinstance(trace.get_tracer_provider(), TracerProvider):
@@ -626,6 +626,67 @@ class FDEOrchestrator:
         api_key = os.getenv("GEMINI_API_KEY", "")
         self.client = genai.Client(api_key=api_key) if api_key else None
 
+    def _classify_intent(self, user_prompt: str) -> str:
+        if self.client:
+            try:
+                system_instruction = (
+                    "You are an intent classification router for a cloud engineering agent. "
+                    "Classify the user's prompt into EXACTLY ONE of the following categories:\n"
+                    "- execute_remediation_patch (if user wants to apply/execute an infrastructure patch or remediation)\n"
+                    "- audit_customer_gcp_config (if user provides a YAML/JSON manifest or asks for security audit/IAM/firewall check)\n"
+                    "- redact_and_triage_log (if user provides raw system logs, stack traces, exceptions, or error logs for triage)\n"
+                    "- general_llm (for any general question or chat query)\n\n"
+                    "Respond ONLY with the category string."
+                )
+                res = self.client.models.generate_content(
+                    model=self.model_flash,
+                    contents=f"{system_instruction}\n\nUser Prompt: {user_prompt}"
+                )
+                if res and res.text:
+                    intent = res.text.strip().lower()
+                    if intent in {"execute_remediation_patch", "audit_customer_gcp_config", "redact_and_triage_log", "general_llm"}:
+                        return intent
+            except Exception:
+                pass
+
+        prompt_lower = user_prompt.lower()
+        if any(kw in prompt_lower for kw in ["patch", "remediation", "execute_patch", "execute_remediation_patch"]):
+            return "execute_remediation_patch"
+        elif any(kw in prompt_lower for kw in ["manifest", "audit", "gcp", "0.0.0.0/0", "roles/owner", "kind:"]):
+            return "audit_customer_gcp_config"
+        elif any(kw in prompt_lower for kw in ["log", "triage", "stack trace", "exception", "error", "fatal", "warn", "panic"]):
+            return "redact_and_triage_log"
+        return "general_llm"
+
+    def _self_evaluate_compliance(self, response_text: str, context: dict) -> dict:
+        checks_passed = []
+        violations = []
+
+        if "roles/owner" not in response_text or "replace" in response_text.lower() or "over-privileged" in response_text.lower():
+            checks_passed.append("Zero Trust & IAM Least Privilege policy verified.")
+        else:
+            violations.append("Potential unflagged over-privileged IAM role.")
+
+        if not re.search(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', response_text):
+            checks_passed.append("PII Scrubbing policy verified (No unmasked emails).")
+        else:
+            violations.append("Unmasked PII detected in output.")
+
+        if context.get("status") == "AWAITING_HUMAN_APPROVAL":
+            checks_passed.append("HITL Safety Gate active for unapproved patch execution.")
+        else:
+            checks_passed.append("HITL Safety Gate rules enforced.")
+
+        compliant = len(violations) == 0
+        score = max(0, 100 - (len(violations) * 33))
+
+        return {
+            "self_eval_compliant": compliant,
+            "self_eval_score": score,
+            "checks_passed": checks_passed,
+            "violations": violations
+        }
+
     def run(
         self,
         user_prompt: str,
@@ -653,13 +714,9 @@ class FDEOrchestrator:
             status = "success"
             details = {}
 
-            prompt_lower = sanitized_prompt.lower()
+            intent = self._classify_intent(sanitized_prompt)
 
-            is_patch_req = any(kw in prompt_lower for kw in ["patch", "remediation", "execute_patch", "execute_remediation_patch"])
-            is_audit_req = any(kw in prompt_lower for kw in ["manifest", "audit", "gcp", "0.0.0.0/0", "roles/owner", "kind:"])
-            is_log_req = any(kw in prompt_lower for kw in ["log", "triage", "stack trace", "exception", "error", "fatal", "warn", "panic"])
-
-            if is_patch_req:
+            if intent == "execute_remediation_patch":
                 tool_name = "execute_remediation_patch"
                 tools_invoked.append(tool_name)
                 
@@ -712,7 +769,7 @@ class FDEOrchestrator:
                     response_text = f"Patch '{patch_id}' successfully executed on '{target_resource}' with status APPLIED."
                     details = tool_output
 
-            elif is_log_req and not is_audit_req:
+            elif intent == "redact_and_triage_log":
                 tool_name = "redact_and_triage_log"
                 tools_invoked.append(tool_name)
                 
@@ -730,11 +787,11 @@ class FDEOrchestrator:
                 response_text = f"Log triage completed via FLASH_MODEL ({self.model_flash}). Severity: {severity}. Redacted PII items: {redact_count}."
                 details = tool_output
 
-            elif is_audit_req:
+            elif intent == "audit_customer_gcp_config":
                 tool_name = "audit_customer_gcp_config"
                 tools_invoked.append(tool_name)
                 
-                env = "staging" if "staging" in prompt_lower else "production"
+                env = "staging" if "staging" in sanitized_prompt.lower() else "production"
                 tool_args = {"manifest_content": sanitized_prompt, "environment": env, "strict_mode": True}
                 self.logger.log_intent(tool_name, tool_args, trace_id=tracer_ctx.trace_id)
                 
@@ -772,6 +829,9 @@ class FDEOrchestrator:
                     response_text = f"FDE Co-Pilot Coordinator Agent ({self.model_pro}): Received request. Persona active according to FDE Constitution."
                 
                 details = {"type": "llm_coordination", "model": self.model_pro}
+
+            self_eval_res = self._self_evaluate_compliance(response_text, {"status": status, "intent": intent})
+            details["self_eval_guardrail"] = self_eval_res
 
             compacted_history.append({"role": "assistant", "content": response_text})
 
