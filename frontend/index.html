@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Best Buy Catalog Comparison Agent | Google Cloud FDE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      border-radius: 0.5rem;
+      overflow: hidden;
+    }
+    .markdown-body th, .markdown-body td {
+      border: 1px solid #374151;
+      padding: 0.75rem 1rem;
+      text-align: left;
+    }
+    .markdown-body th {
+      background-color: #1f2937;
+      color: #93c5fd;
+      font-weight: 600;
+    }
+    .markdown-body tr:nth-child(even) {
+      background-color: #111827;
+    }
+    .markdown-body tr:hover {
+      background-color: #1e293b;
+    }
+    .markdown-body h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #60a5fa;
+      margin-top: 1.5rem;
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid #374151;
+      padding-bottom: 0.25rem;
+    }
+    .markdown-body ul {
+      list-style-type: disc;
+      padding-left: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .markdown-body li {
+      margin-bottom: 0.5rem;
+    }
+    .markdown-body code {
+      background-color: #374151;
+      color: #fcd34d;
+      padding: 0.2rem 0.4rem;
+      border-radius: 0.25rem;
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen flex flex-col font-sans">
+
+  <!-- Navigation Bar -->
+  <header class="bg-gray-900 border-b border-gray-800 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="bg-yellow-400 text-gray-950 p-2 rounded-lg font-black text-xl tracking-tighter">
+          BEST<span class="text-blue-700">BUY</span>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-white leading-tight">Catalog Comparison Agent</h1>
+          <p class="text-xs text-gray-400">Powered by Google ADK & Gemini 2.5 Pro</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-3">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-900/60 text-green-300 border border-green-700">
+          <span class="w-1.5 h-1.5 mr-1.5 bg-green-400 rounded-full animate-pulse"></span>
+          BigQuery Connected
+        </span>
+        <a href="/docs" target="_blank" class="text-xs text-gray-400 hover:text-white px-3 py-1.5 bg-gray-800 rounded-md border border-gray-700 transition">
+          <i class="fa-solid fa-code mr-1"></i> OpenAPI Docs
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Search & Quick Comparison Prompts (5 cols) -->
+    <div class="lg:col-span-4 flex flex-col space-y-4">
+      
+      <!-- Query Card -->
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-lg">
+        <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-3 flex items-center">
+          <i class="fa-solid fa-magnifying-glass mr-2 text-blue-400"></i> Natural Language Comparison
+        </h2>
+        <form id="comparisonForm" class="space-y-3">
+          <textarea
+            id="queryInput"
+            rows="3"
+            class="w-full bg-gray-950 border border-gray-700 rounded-lg p-3 text-sm text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none transition"
+            placeholder="e.g. Compare iPad Pro 11 and Samsung Galaxy Tab S9 specs and prices..."
+            required
+          ></textarea>
+          <button
+            type="submit"
+            id="submitBtn"
+            class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg text-sm flex items-center justify-center space-x-2 transition shadow-md disabled:opacity-50"
+          >
+            <span>Run Comparison</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- Quick Scenario Starters -->
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-lg">
+        <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center">
+          <i class="fa-solid fa-bolt mr-2 text-yellow-400"></i> Golden Comparison Scenarios
+        </h3>
+        <div class="space-y-2">
+          <button onclick="setQuery('Compare iPad Pro 11-inch M4 with Samsung Galaxy Tab S9')" class="w-full text-left text-xs bg-gray-950 hover:bg-gray-800 border border-gray-800 rounded-lg p-2.5 transition text-gray-300 hover:text-white">
+            📱 <strong>Tablets:</strong> iPad Pro 11 (M4) vs. Galaxy Tab S9
+          </button>
+          <button onclick="setQuery('What is the difference between MacBook Pro 14 M3 Pro and Dell XPS 14?')" class="w-full text-left text-xs bg-gray-950 hover:bg-gray-800 border border-gray-800 rounded-lg p-2.5 transition text-gray-300 hover:text-white">
+            💻 <strong>Pro Laptops:</strong> MacBook Pro 14 vs. Dell XPS 14
+          </button>
+          <button onclick="setQuery('Compare iPhone 16 Pro and Samsung Galaxy S24 Ultra cameras and pricing')" class="w-full text-left text-xs bg-gray-950 hover:bg-gray-800 border border-gray-800 rounded-lg p-2.5 transition text-gray-300 hover:text-white">
+            📸 <strong>Flagship Phones:</strong> iPhone 16 Pro vs. S24 Ultra
+          </button>
+          <button onclick="setQuery('Should I buy Sony WH-1000XM5 or Bose QuietComfort Ultra headphones?')" class="w-full text-left text-xs bg-gray-950 hover:bg-gray-800 border border-gray-800 rounded-lg p-2.5 transition text-gray-300 hover:text-white">
+            🎧 <strong>Audio ANC:</strong> Sony WH-1000XM5 vs. Bose QC Ultra
+          </button>
+        </div>
+      </div>
+
+      <!-- Architecture Badges -->
+      <div class="bg-gray-900/60 border border-gray-800/80 rounded-xl p-4 text-xs text-gray-400 space-y-2">
+        <div class="flex items-center justify-between">
+          <span>Agent Topology</span>
+          <span class="text-blue-400 font-mono">Google ADK Agent</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>Grounding Engine</span>
+          <span class="text-yellow-400 font-mono">Google BigQuery SQL</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>Safety Guardrail</span>
+          <span class="text-green-400 font-mono">Catalog Scope Lock</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>Telemetry</span>
+          <span class="text-purple-400 font-mono">OpenTelemetry / Trace</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Agent Output & Comparison Matrix (8 cols) -->
+    <div class="lg:col-span-8 flex flex-col space-y-4">
+      
+      <!-- Response Container -->
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl flex-1 flex flex-col">
+        
+        <!-- Header Info -->
+        <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
+          <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-chart-simple text-blue-400"></i>
+            <h2 class="text-sm font-semibold text-gray-200">Comparison Matrix & Synthesis</h2>
+          </div>
+          <div id="metaBadge" class="hidden text-xs font-mono text-gray-400 bg-gray-950 px-2.5 py-1 rounded border border-gray-800">
+            <span id="latencyText">0ms</span> | <span id="modelText">gemini-2.5-pro</span>
+          </div>
+        </div>
+
+        <!-- Initial Placeholder State -->
+        <div id="emptyState" class="flex-1 flex flex-col items-center justify-center py-16 text-center text-gray-500">
+          <i class="fa-solid fa-table-columns text-5xl mb-3 text-gray-700"></i>
+          <p class="text-sm font-medium">Select a scenario or enter two or more products to compare.</p>
+          <p class="text-xs text-gray-600 mt-1">Specifications and pricing are queried deterministically from BigQuery.</p>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="hidden flex-1 flex flex-col items-center justify-center py-16 text-center text-gray-400">
+          <i class="fa-solid fa-circle-notch fa-spin text-4xl text-blue-500 mb-3"></i>
+          <p class="text-sm font-medium text-gray-300">Querying BigQuery catalog & synthesizing comparison...</p>
+          <p class="text-xs text-gray-500 mt-1">Executing parameterized SQL tool call with Pydantic validation</p>
+        </div>
+
+        <!-- Rendered Markdown Output -->
+        <div id="outputContent" class="hidden markdown-body text-sm leading-relaxed text-gray-200"></div>
+
+        <!-- Citation Badges -->
+        <div id="citationBox" class="hidden mt-6 pt-4 border-t border-gray-800">
+          <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Verified Catalog Grounding Sources:</h4>
+          <div id="citationBadges" class="flex flex-wrap gap-2"></div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Script for API Interactivity -->
+  <script>
+    const form = document.getElementById('comparisonForm');
+    const queryInput = document.getElementById('queryInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const emptyState = document.getElementById('emptyState');
+    const loadingState = document.getElementById('loadingState');
+    const outputContent = document.getElementById('outputContent');
+    const metaBadge = document.getElementById('metaBadge');
+    const latencyText = document.getElementById('latencyText');
+    const modelText = document.getElementById('modelText');
+    const citationBox = document.getElementById('citationBox');
+    const citationBadges = document.getElementById('citationBadges');
+
+    function setQuery(text) {
+      queryInput.value = text;
+      runQuery(text);
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const query = queryInput.value.trim();
+      if (query) {
+        runQuery(query);
+      }
+    });
+
+    async function runQuery(query) {
+      emptyState.classList.add('hidden');
+      outputContent.classList.add('hidden');
+      citationBox.classList.add('hidden');
+      loadingState.classList.remove('hidden');
+      submitBtn.disabled = true;
+
+      try {
+        const response = await fetch('/api/compare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: query, session_id: 'web-session' })
+        });
+
+        if (!response.ok) {
+          throw new Error(`Server returned HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        
+        loadingState.classList.add('hidden');
+        outputContent.classList.remove('hidden');
+        outputContent.innerHTML = marked.parse(data.response_markdown);
+
+        // Update Metadata
+        metaBadge.classList.remove('hidden');
+        latencyText.textContent = `${Math.round(data.execution_time_ms)}ms`;
+        modelText.textContent = data.model;
+
+        // Render Citations
+        if (data.citations && data.citations.length > 0) {
+          citationBox.classList.remove('hidden');
+          citationBadges.innerHTML = data.citations.map(c => `
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono bg-blue-950/80 text-blue-300 border border-blue-800">
+              <i class="fa-solid fa-tag mr-1.5 text-blue-400"></i>
+              ${c.sku}: <strong>$${c.price.toFixed(2)}</strong>
+            </span>
+          `).join('');
+        }
+      } catch (err) {
+        loadingState.classList.add('hidden');
+        outputContent.classList.remove('hidden');
+        outputContent.innerHTML = `
+          <div class="p-4 bg-red-950/50 border border-red-800 rounded-lg text-red-300 text-sm">
+            <strong>Error executing comparison:</strong> ${err.message}. Ensure backend is running.
+          </div>
+        `;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
