@@ -1,9 +1,10 @@
 """
 FastAPI Backend Application for Best Buy Catalog Comparison Agent.
-Provides REST and Streaming endpoints for user queries and health checks.
+Provides REST and Streaming endpoints for user queries, feedback, and health checks.
 """
 import os
 import time
+import uuid
 import logging
 from typing import List, Dict, Any, Optional
 from contextlib import asynccontextmanager
@@ -13,8 +14,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse
 
 from backend.src.config import settings
-from backend.src.models.schemas import ChatRequest, ChatResponse, CitationSource, ProductItem
+from backend.src.models.schemas import (
+    ChatRequest, 
+    ChatResponse, 
+    CitationSource, 
+    ProductItem,
+    FeedbackRequest,
+    FeedbackResponse
+)
 from backend.src.tools.catalog_tool import query_catalog
+from backend.src.agent.callbacks import before_tool_callback, after_tool_callback
 from backend.src.observability.tracing import init_tracer, trace_span
 
 logging.basicConfig(
@@ -22,6 +31,9 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] [%(name)s] %(message)s"
 )
 logger = logging.getLogger("main")
+
+# In-memory feedback store for development & mock sink
+_FEEDBACK_LOGS: List[Dict[str, Any]] = []
 
 # Guardrail & Safety lists for Catalog Scope Lock
 OFF_TOPIC_KEYWORDS = [
@@ -46,7 +58,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="High-precision e-commerce product comparison agent using Google ADK, Gemini 2.5 Pro, and BigQuery.",
+    description="High-precision e-commerce product comparison agent using Google ADK, Gemini 3.5 Flash, and BigQuery.",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan
@@ -87,8 +99,30 @@ def list_products(category: Optional[str] = None, search: Optional[str] = None):
     """Retrieve catalog products with optional category and keyword filters."""
     with trace_span("list_products", {"category": category, "search": search}):
         query_terms = [search] if search else [""]
-        products = query_catalog(products=query_terms, category=category, max_results=10)
+        products = query_catalog(products=query_terms, category=category, max_results=10, include_descriptions=True)
         return products
+
+@app.post("/api/feedback", response_model=FeedbackResponse, tags=["Quality Flywheel"])
+def submit_feedback(feedback: FeedbackRequest):
+    """
+    Record user satisfaction rating and comments for the Human-in-the-Loop Quality Flywheel.
+    """
+    feedback_id = f"{feedback.session_id}-{uuid.uuid4().hex[:8]}"
+    entry = {
+        "feedback_id": feedback_id,
+        "session_id": feedback.session_id,
+        "query": feedback.query,
+        "rating": feedback.rating,
+        "comment": feedback.comment,
+        "timestamp": time.time()
+    }
+    _FEEDBACK_LOGS.append(entry)
+    logger.info(f"[QUALITY FLYWHEEL] Recorded feedback {feedback_id} (rating: {feedback.rating})")
+    return FeedbackResponse(
+        status="success",
+        message="Feedback recorded successfully",
+        feedback_id=feedback_id
+    )
 
 def _synthesize_comparison(products: List[Dict[str, Any]], query: str) -> str:
     """Format a clean markdown table and buying analysis from retrieved records."""
@@ -170,7 +204,7 @@ def _synthesize_comparison(products: List[Dict[str, Any]], query: str) -> str:
 def compare_products(request: ChatRequest):
     """
     Process natural language comparison query using Catalog Agent.
-    Fetches structured data via query_catalog and synthesizes response.
+    Fetches structured data via query_catalog with ADK callback caching.
     """
     start_time = time.time()
     query_text = request.query.strip()
@@ -197,7 +231,15 @@ def compare_products(request: ChatRequest):
         if not keywords:
             keywords = [w for w in query_text.split() if len(w) > 3][:3]
 
-        products = query_catalog(products=keywords, max_results=4)
+        tool_args = {"products": keywords, "max_results": 4, "include_descriptions": True}
+        
+        # Check ADK before_tool_callback cache
+        cached_products = before_tool_callback("query_catalog", tool_args)
+        if cached_products is not None:
+            products = cached_products
+        else:
+            products = query_catalog(**tool_args)
+            after_tool_callback("query_catalog", tool_args, products)
 
         # Format markdown response
         response_md = _synthesize_comparison(products, query_text)

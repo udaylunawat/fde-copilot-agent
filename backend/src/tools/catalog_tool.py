@@ -1,51 +1,123 @@
 """
-BigQuery Catalog Query Tool for ADK Agent.
-Executes parameterized SQL queries against catalog.products to eliminate hallucinations.
+BigQuery Catalog Tool for Google ADK Agent.
+Provides parameterized SQL execution against BigQuery with retry logic,
+token pruning, and deterministic offline mock fallback.
 """
 import os
 import json
 import logging
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Union
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 
 from google.cloud import bigquery
-from google.api_core.exceptions import GoogleAPICallError
-
+from google.cloud.exceptions import GoogleCloudError
 from backend.src.config import settings
 from backend.src.models.schemas import CatalogQueryInput
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("backend.src.tools.catalog_tool")
 
-# Fallback local data loader for sandbox/offline/test environments
-_LOCAL_CATALOG_CACHE: Optional[List[Dict[str, Any]]] = None
+def _find_mock_data_path() -> str:
+    """Dynamically search for sample_catalog.json across root and subdirectories."""
+    candidate_paths = [
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "data", "sample_catalog.json")),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data", "sample_catalog.json")),
+        os.path.abspath(os.path.join(os.getcwd(), "data", "sample_catalog.json")),
+        os.path.abspath(os.path.join(os.getcwd(), "capstone", "project_5_ecommerce", "data", "sample_catalog.json")),
+    ]
+    for path in candidate_paths:
+        if os.path.exists(path):
+            return path
+    return candidate_paths[0]
 
-def _get_local_catalog() -> List[Dict[str, Any]]:
-    global _LOCAL_CATALOG_CACHE
-    if _LOCAL_CATALOG_CACHE is None:
-        data_path = os.path.join(
-            os.path.dirname(__file__), "..", "..", "..", "data", "sample_catalog.json"
-        )
-        if os.path.exists(data_path):
-            with open(data_path, "r", encoding="utf-8") as f:
-                _LOCAL_CATALOG_CACHE = json.load(f)
-        else:
-            _LOCAL_CATALOG_CACHE = []
-    return _LOCAL_CATALOG_CACHE
+def _load_mock_catalog() -> List[Dict[str, Any]]:
+    """Load local mock catalog JSON as fallback."""
+    path = _find_mock_data_path()
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return []
+
+def _prune_product_item(item: Dict[str, Any], include_descriptions: bool) -> Dict[str, Any]:
+    """Helper to prune descriptions from product dictionary if include_descriptions is False."""
+    pruned = dict(item)
+    if not include_descriptions:
+        pruned["shortDescription"] = ""
+        pruned["longDescription"] = ""
+    return pruned
+
+def _query_local_mock(
+    products: Union[List[str], CatalogQueryInput, Any],
+    category: Optional[str] = None,
+    max_results: int = 5,
+    include_descriptions: bool = False
+) -> List[Dict[str, Any]]:
+    """Deterministic local filter simulating BigQuery SQL execution."""
+    if isinstance(products, CatalogQueryInput) or hasattr(products, "products"):
+        category = getattr(products, "category", category)
+        max_results = getattr(products, "max_results", max_results)
+        include_descriptions = getattr(products, "include_descriptions", include_descriptions)
+        products = getattr(products, "products", [""])
+
+    catalog = _load_mock_catalog()
+    matches = []
+    prod_terms = [p.lower().strip() for p in products if isinstance(p, str) and p.strip()]
+
+    for item in catalog:
+        item_category = item.get("category", "")
+        if category and category.lower() not in item_category.lower():
+            continue
+
+        item_name = item.get("name", "").lower()
+        item_brand = item.get("brand", "").lower()
+        item_sku = item.get("sku", "").lower()
+
+        # Check if any product term matches name, brand, or sku
+        if not prod_terms or any(t in item_name or t in item_brand or t in item_sku for t in prod_terms):
+            matches.append(_prune_product_item(item, include_descriptions))
+            if len(matches) >= max_results:
+                break
+
+    return matches
 
 @retry(
     stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=1, min=1, max=10),
-    retry=retry_if_exception_type(GoogleAPICallError),
-    reraise=True
+    wait=wait_exponential(multiplier=1, min=1, max=4),
+    retry=retry_if_exception_type(GoogleCloudError),
+    reraise=False
 )
-def _query_bigquery(query_input: CatalogQueryInput) -> List[Dict[str, Any]]:
-    """Execute parameterized SQL query against Google BigQuery."""
-    client = bigquery.Client(project=settings.project_id)
-    table_fqn = f"`{settings.project_id}.{settings.bigquery_dataset}.{settings.bigquery_table}`"
+def _execute_bigquery_search(
+    project_id: str,
+    dataset: str,
+    table: str,
+    products: List[str],
+    category: Optional[str] = None,
+    max_results: int = 5,
+    include_descriptions: bool = False
+) -> List[Dict[str, Any]]:
+    """Execute parameterized SQL query against BigQuery."""
+    client = bigquery.Client(project=project_id)
+    full_table = f"`{project_id}.{dataset}.{table}`"
 
-    search_patterns = [f"%{p.strip()}%" for p in query_input.products if p.strip()]
-    if not search_patterns:
-        return []
+    query_params = []
+    where_clauses = []
+
+    # Parameterize product search terms
+    prod_filters = []
+    for i, term in enumerate(products):
+        if isinstance(term, str) and term.strip():
+            param_name = f"prod_{i}"
+            prod_filters.append(f"(LOWER(name) LIKE @{param_name} OR LOWER(brand) LIKE @{param_name} OR LOWER(sku) = @{param_name})")
+            query_params.append(bigquery.ScalarQueryParameter(param_name, "STRING", f"%{term.strip().lower()}%"))
+
+    if prod_filters:
+        where_clauses.append(f"({' OR '.join(prod_filters)})")
+
+    if category:
+        where_clauses.append("LOWER(category) = @category")
+        query_params.append(bigquery.ScalarQueryParameter("category", "STRING", category.strip().lower()))
+
+    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+    query_params.append(bigquery.ScalarQueryParameter("limit_val", "INT64", max_results))
 
     sql = f"""
         SELECT 
@@ -54,97 +126,91 @@ def _query_bigquery(query_input: CatalogQueryInput) -> List[Dict[str, Any]]:
             brand,
             category,
             price,
-            originalPrice,
+            original_price AS originalPrice,
             rating,
-            reviewCount,
-            shortDescription,
+            review_count AS reviewCount,
+            short_description AS shortDescription,
+            long_description AS longDescription,
             specifications
-        FROM {table_fqn}
-        WHERE (
-            name LIKE ANY (UNNEST(@search_patterns))
-            OR brand LIKE ANY (UNNEST(@search_patterns))
-            OR sku LIKE ANY (UNNEST(@search_patterns))
-        )
+        FROM {full_table}
+        {where_sql}
+        LIMIT @limit_val
     """
-
-    query_params = [
-        bigquery.ArrayQueryParameter("search_patterns", "STRING", search_patterns)
-    ]
-
-    if query_input.category:
-        sql += " AND LOWER(category) = LOWER(@category)"
-        query_params.append(bigquery.ScalarQueryParameter("category", "STRING", query_input.category))
-
-    sql += " LIMIT @max_results"
-    query_params.append(bigquery.ScalarQueryParameter("max_results", "INT64", query_input.max_results))
 
     job_config = bigquery.QueryJobConfig(query_parameters=query_params)
-    logger.info(f"Executing BigQuery Catalog Search with patterns: {search_patterns}")
-    
+    logger.info(f"Executing BigQuery Catalog Search with {len(products)} search terms.")
     query_job = client.query(sql, job_config=job_config)
-    results = query_job.result()
-
-    rows = []
-    for row in results:
-        item = dict(row)
-        if isinstance(item.get("specifications"), str):
-            try:
-                item["specifications"] = json.loads(item["specifications"])
-            except Exception:
-                pass
-        rows.append(item)
-    return rows
-
-def _query_local_mock(query_input: CatalogQueryInput) -> List[Dict[str, Any]]:
-    """Deterministic local filter for offline development and unit tests."""
-    catalog = _get_local_catalog()
     results = []
-    query_terms = [p.lower().strip() for p in query_input.products if p.strip()]
-
-    for item in catalog:
-        item_text = f"{item.get('name', '')} {item.get('brand', '')} {item.get('sku', '')}".lower()
-        if any(term in item_text for term in query_terms):
-            if query_input.category:
-                if item.get("category", "").lower() != query_input.category.lower():
-                    continue
-            results.append(item)
-
-    return results[:query_input.max_results]
+    for row in query_job.result():
+        item = {
+            "sku": row.sku,
+            "name": row.name,
+            "brand": row.brand,
+            "category": row.category,
+            "price": float(row.price),
+            "originalPrice": float(row.originalPrice) if row.originalPrice is not None else None,
+            "rating": float(row.rating) if row.rating is not None else None,
+            "reviewCount": int(row.reviewCount) if row.reviewCount is not None else 0,
+            "shortDescription": row.shortDescription if row.shortDescription else "",
+            "longDescription": row.longDescription if row.longDescription else "",
+            "specifications": json.loads(row.specifications) if isinstance(row.specifications, str) else (row.specifications or {})
+        }
+        results.append(_prune_product_item(item, include_descriptions))
+    return results
 
 def query_catalog(
-    products: List[str],
-    attributes: Optional[List[str]] = None,
+    products: Union[List[str], CatalogQueryInput, Any],
     category: Optional[str] = None,
-    max_results: int = 5
+    max_results: int = 5,
+    include_descriptions: bool = False
 ) -> List[Dict[str, Any]]:
     """
-    Search and retrieve structured product specifications and pricing from the catalog.
+    Public Tool Seam: Search BigQuery electronics product catalog.
     
     Args:
-        products: List of product names, models, or keywords to search (e.g. ['iPad Pro', 'Galaxy Tab S9']).
-        attributes: Specific attributes requested for comparison (e.g. ['price', 'processor', 'ram']).
-        category: Optional category filter (e.g. 'Tablets', 'Laptops').
-        max_results: Maximum number of products to return (default 5).
-
+        products: List of product names, models, or keywords (e.g. ['iPad Pro', 'Galaxy Tab'])
+        category: Optional category filter (e.g. 'Tablets', 'Laptops')
+        max_results: Maximum number of products to return (default 5)
+        include_descriptions: If False, prunes verbose marketing blurbs to reduce reasoning token consumption.
+        
     Returns:
-        A list of dictionary objects with accurate product specifications, SKUs, and prices.
+        List of matching structured product dictionaries with pricing and specifications.
     """
-    params = CatalogQueryInput(
-        products=products,
-        attributes=attributes,
-        category=category,
-        max_results=max_results
-    )
+    if isinstance(products, CatalogQueryInput) or hasattr(products, "products"):
+        category = getattr(products, "category", category)
+        max_results = getattr(products, "max_results", max_results)
+        include_descriptions = getattr(products, "include_descriptions", include_descriptions)
+        products = getattr(products, "products", [""])
 
-    try:
-        if not settings.use_mock_data_fallback:
-            return _query_bigquery(params)
-        else:
-            try:
-                return _query_bigquery(params)
-            except Exception as e:
-                logger.warning(f"BigQuery live call unavailable ({e}); utilizing local catalog cache.")
-                return _query_local_mock(params)
-    except Exception as e:
-        logger.error(f"Catalog query failed: {e}")
-        return _query_local_mock(params)
+    if not products:
+        products = [""]
+
+    if settings.use_mock_data_fallback:
+        try:
+            return _execute_bigquery_search(
+                project_id=settings.project_id,
+                dataset=settings.bigquery_dataset,
+                table=settings.bigquery_table,
+                products=products,
+                category=category,
+                max_results=max_results,
+                include_descriptions=include_descriptions
+            )
+        except Exception as e:
+            logger.warning(f"BigQuery live call unavailable ({e}); utilizing local catalog cache.")
+            return _query_local_mock(
+                products=products, 
+                category=category, 
+                max_results=max_results, 
+                include_descriptions=include_descriptions
+            )
+
+    return _execute_bigquery_search(
+        project_id=settings.project_id,
+        dataset=settings.bigquery_dataset,
+        table=settings.bigquery_table,
+        products=products,
+        category=category,
+        max_results=max_results,
+        include_descriptions=include_descriptions
+    )

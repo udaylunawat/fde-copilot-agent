@@ -26,6 +26,10 @@ class CatalogQueryInput(BaseModel):
         le=20,
         description="Maximum number of matching products to return"
     )
+    include_descriptions: bool = Field(
+        default=False,
+        description="Flag to prune long text descriptions during reasoning turns to save token budget"
+    )
 
 class ProductSpecification(BaseModel):
     """Normalized product specifications."""
@@ -72,6 +76,19 @@ class ChatRequest(BaseModel):
         default="default-session",
         description="Conversation session identifier"
     )
+
+class FeedbackRequest(BaseModel):
+    """Incoming user feedback for Human-in-the-Loop quality tracking."""
+    session_id: str = Field(..., description="Session ID associated with the query")
+    query: str = Field(..., min_length=3, description="Original user query")
+    rating: int = Field(..., ge=-1, le=1, description="1 for thumbs up, -1 for thumbs down")
+    comment: Optional[str] = Field(default=None, max_length=500, description="Optional user feedback comment")
+
+class FeedbackResponse(BaseModel):
+    """Feedback submission confirmation."""
+    status: str = "success"
+    message: str = "Feedback recorded successfully"
+    feedback_id: str
 
 class CitationSource(BaseModel):
     """Grounding citation pointer to catalog record."""
