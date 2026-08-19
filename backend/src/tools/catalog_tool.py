@@ -10,7 +10,13 @@ from typing import List, Dict, Any, Optional, Union
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 
 from google.cloud import bigquery
-from google.cloud.exceptions import GoogleCloudError
+from google.api_core.exceptions import (
+    ServiceUnavailable,
+    TooManyRequests,
+    InternalServerError,
+    BadGateway,
+    GatewayTimeout
+)
 from backend.src.config import settings
 from backend.src.models.schemas import CatalogQueryInput
 
@@ -38,52 +44,66 @@ def _load_mock_catalog() -> List[Dict[str, Any]]:
     return []
 
 def _prune_product_item(item: Dict[str, Any], include_descriptions: bool) -> Dict[str, Any]:
-    """Helper to prune descriptions from product dictionary if include_descriptions is False."""
-    pruned = dict(item)
+    """Helper to strip verbose description fields if include_descriptions is False."""
+    item_copy = dict(item)
     if not include_descriptions:
-        pruned["shortDescription"] = ""
-        pruned["longDescription"] = ""
-    return pruned
+        item_copy.pop("shortDescription", None)
+        item_copy.pop("longDescription", None)
+        item_copy.pop("short_description", None)
+        item_copy.pop("long_description", None)
+    return item_copy
 
 def _query_local_mock(
-    products: Union[List[str], CatalogQueryInput, Any],
-    category: Optional[str] = None,
+    products: Union[List[str], CatalogQueryInput, Any], 
+    category: Optional[str] = None, 
     max_results: int = 5,
     include_descriptions: bool = False
 ) -> List[Dict[str, Any]]:
-    """Deterministic local filter simulating BigQuery SQL execution."""
+    """Fallback local search over sample_catalog.json."""
     if isinstance(products, CatalogQueryInput) or hasattr(products, "products"):
         category = getattr(products, "category", category)
         max_results = getattr(products, "max_results", max_results)
         include_descriptions = getattr(products, "include_descriptions", include_descriptions)
         products = getattr(products, "products", [""])
 
+    if not products:
+        products = [""]
+
     catalog = _load_mock_catalog()
     matches = []
-    prod_terms = [p.lower().strip() for p in products if isinstance(p, str) and p.strip()]
+
+    # Clean product search terms
+    terms = [p.lower().strip() for p in products if isinstance(p, str) and p.strip()]
 
     for item in catalog:
-        item_category = item.get("category", "")
-        if category and category.lower() not in item_category.lower():
-            continue
-
         item_name = item.get("name", "").lower()
         item_brand = item.get("brand", "").lower()
-        item_sku = item.get("sku", "").lower()
+        item_sku = str(item.get("sku", "")).lower()
+        item_cat = item.get("category", "").lower()
 
-        # Check if any product term matches name, brand, or sku
-        if not prod_terms or any(t in item_name or t in item_brand or t in item_sku for t in prod_terms):
+        # Category filter check
+        if category and category.lower() not in item_cat:
+            continue
+
+        # Product keyword match
+        if not terms:
             matches.append(_prune_product_item(item, include_descriptions))
-            if len(matches) >= max_results:
-                break
+        else:
+            for term in terms:
+                if term in item_name or term in item_brand or term in item_sku or term in item_cat:
+                    matches.append(_prune_product_item(item, include_descriptions))
+                    break
+
+        if len(matches) >= max_results:
+            break
 
     return matches
 
 @retry(
     stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=1, min=1, max=4),
-    retry=retry_if_exception_type(GoogleCloudError),
-    reraise=False
+    wait=wait_exponential(multiplier=0.5, min=0.5, max=2.0),
+    retry=retry_if_exception_type((ServiceUnavailable, TooManyRequests, InternalServerError, BadGateway, GatewayTimeout)),
+    reraise=True
 )
 def _execute_bigquery_search(
     project_id: str,
