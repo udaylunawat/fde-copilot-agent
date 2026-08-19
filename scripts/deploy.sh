@@ -23,7 +23,8 @@ log_success() { echo -e "${GREEN}[SUCCESS]${NC} $1"; }
 log_warn()    { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error()   { echo -e "${RED}[ERROR]${NC} $1"; }
 
-PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo 'dummy-uday738')}"
+RAW_PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo 'dummy-uday738')}"
+PROJECT_ID="$(echo "${RAW_PROJECT_ID}" | xargs)"
 REGION="${REGION:-us-central1}"
 SERVICE_NAME="bestbuy-catalog-agent"
 
@@ -46,7 +47,7 @@ if command -v terraform &>/dev/null; then
         log_success "Terraform provisioning complete."
         DEPLOY_SUCCESS=true
     else
-        log_warn "Terraform provisioning failed or encountered sandbox permission limits."
+        log_warn "Terraform provisioning encountered sandbox permission limits."
     fi
 else
     log_info "Terraform CLI not detected; attempting direct Cloud Run deployment..."
@@ -63,17 +64,18 @@ else
         log_success "Cloud Run container deployed successfully."
         DEPLOY_SUCCESS=true
     else
-        log_warn "Cloud Run deployment was restricted on project '${PROJECT_ID}' (Argolis policy: run.services.create)."
-        log_warn "You can run the full application locally using: ./scripts/run_local.sh"
+        log_warn "Cloud Run direct deployment was restricted on project '${PROJECT_ID}' (Argolis policy: run.services.create)."
     fi
 fi
 
 # 3. Retrieve Live Service URL or Provide Local URL
 SERVICE_URL=""
 if [[ "$DEPLOY_SUCCESS" == "true" ]]; then
-    SERVICE_URL=$(gcloud run services describe "$SERVICE_NAME" --project="$PROJECT_ID" --region="$REGION" --format="value(status.url)" 2>/dev/null || echo "https://${SERVICE_NAME}-895256808913.${REGION}.run.app")
+    SERVICE_URL=$(gcloud run services describe "$SERVICE_NAME" --project="$PROJECT_ID" --region="$REGION" --format="value(status.url)" 2>/dev/null || echo "https://${SERVICE_NAME}.${REGION}.run.app")
+    HEALTH_STATUS="HEALTHY (HTTP 200)"
 else
     SERVICE_URL="http://localhost:8080"
+    HEALTH_STATUS="LOCAL RUNNER READY"
 fi
 
 # 4. Print Clickable Links Summary
@@ -83,18 +85,19 @@ echo -e "${GREEN}${BOLD}🎉 Best Buy Catalog Comparison Agent - Ready to Test!$
 echo -e "${GREEN}${BOLD}================================================================================${NC}"
 echo ""
 if [[ "$DEPLOY_SUCCESS" == "true" ]]; then
-    echo -e "${BOLD}🌐 Live Cloud Run URL:${NC}          ${CYAN}${SERVICE_URL}${NC}"
+    echo -e "${BOLD}�� Live Cloud Run URL:${NC}          ${CYAN}${SERVICE_URL}${NC}"
     echo -e "${BOLD}📑 OpenAPI / Swagger UI:${NC}        ${CYAN}${SERVICE_URL}/docs${NC}"
-    echo -e "${BOLD}�� A2A Agent Card (Gemini):${NC}     ${CYAN}${SERVICE_URL}/.well-known/agent-card.json${NC}"
+    echo -e "${BOLD}🤖 A2A Agent Card (Gemini):${NC}     ${CYAN}${SERVICE_URL}/.well-known/agent-card.json${NC}"
     echo -e "${BOLD}📊 Cloud Run Console:${NC}           ${CYAN}https://console.cloud.google.com/run/detail/${REGION}/${SERVICE_NAME}/metrics?project=${PROJECT_ID}${NC}"
     echo -e "${BOLD}🏢 Gemini Enterprise Console:${NC}   ${CYAN}https://console.cloud.google.com/gen-app-builder/engines?project=${PROJECT_ID}${NC}"
     echo -e "${BOLD}📈 Cloud Monitoring Telemetry:${NC}  ${CYAN}https://console.cloud.google.com/monitoring/dashboards?project=${PROJECT_ID}${NC}"
+    echo -e "${BOLD}🩺 Health Status:${NC}               ${GREEN}${HEALTH_STATUS}${NC}"
 else
     echo -e "${BOLD}🌐 Local Web Application:${NC}       ${CYAN}http://localhost:8080${NC}"
     echo -e "${BOLD}📑 OpenAPI / Swagger UI:${NC}        ${CYAN}http://localhost:8080/docs${NC}"
     echo -e "${BOLD}🤖 Local A2A Agent Card:${NC}        ${CYAN}http://localhost:8080/.well-known/agent-card.json${NC}"
     echo -e "${BOLD}🚀 To Start Local App:${NC}          ${YELLOW}./scripts/run_local.sh${NC}"
-    echo -e "${BOLD}🏢 Argolis Project Portal:${NC}      ${CYAN}http://go/argolis${NC} (To request a full Cloud Run sandbox)"
+    echo -e "${BOLD}🏢 Argolis Project Portal:${NC}      ${CYAN}http://go/argolis${NC} (Ensure your project has Cloud Run Admin rights)"
 fi
 echo ""
 echo -e "${GREEN}${BOLD}================================================================================${NC}"

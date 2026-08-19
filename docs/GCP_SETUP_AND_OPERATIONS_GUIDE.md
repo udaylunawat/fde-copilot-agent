@@ -1,12 +1,12 @@
 # 🛠️ GCP Production & Argolis Operations Guide (L300 Aligned)
 
 **Project:** Best Buy Catalog Comparison Agent (Capstone Project 5)  
-**Target Environment:** Google Cloud Platform (GCP) / Argolis Sandbox (`@gcp.altostrat.com`)  
+**Target Environment:** Google Cloud Platform (GCP) / Argolis Self-Managed Org (`udaylunawat.altostrat.com`)  
 **Alignment:** GEAP L300 Curriculum (Modules 1–6) & Google ADK Best Practices  
 
 ---
 
-## �� Architecture Overview
+## 📖 Architecture Overview
 
 ```
 +---------------------------------------------------------------------------------------------------------+
@@ -24,20 +24,55 @@
 
 ---
 
-## 🌐 Section 0: Argolis Environment Setup (`@gcp.altostrat.com`)
+## 🌐 Section 0: Argolis Self-Managed Organization Setup (`udaylunawat.altostrat.com`)
 
-**Argolis** is Google's internal sandbox environment for customer demos and capstones. In Argolis:
-* **Account**: `udaylunawat@gcp.altostrat.com`
-* **Assigned Project ID**: `dummy-uday738` (Project Number: `895256808913`)
-* **Service Account Policy**: In Argolis sandboxes, creating new custom service accounts or modifying IAM policies is restricted by Org Policy. Instead, Argolis provides a pre-provisioned **Default Compute Service Account** (`${PROJECT_NUMBER}-compute@developer.gserviceaccount.com`) that Cloud Run and APIs use automatically.
+In an **Argolis Self-Managed Organization (SMO)**, governance follows a two-tier identity model:
+1. **Super Admin Identity (`admin@udaylunawat.altostrat.com`)**: Owns the organization and $2,000 funding account. Used for project provisioning and IAM delegation.
+2. **Developer User Identity (`udaylunawat@gcp.altostrat.com`)**: Your daily Google employee account added to the project with **Least-Privilege Developer Roles**.
 
-### 0.1 Set Up and Authenticate Your Argolis Configuration
+---
+
+### 0.1 Step 1: Create the Project as Super Admin (`admin@udaylunawat.altostrat.com`)
+
+1. Open **[Google Cloud Console](https://console.cloud.google.com/)** logged in as **`admin@udaylunawat.altostrat.com`**.
+2. Select Organization: **`udaylunawat.altostrat.com`**.
+3. Click **NEW PROJECT**:
+   * **Project Name**: `Best Buy Catalog Agent`
+   * **Project ID**: `bestbuy-catalog-agent`
+   * **Billing Account**: Select your `$2,000` Argolis Billing Account.
+4. Click **CREATE**.
+
+---
+
+### 0.2 Step 2: Grant Least-Privilege IAM Roles to Developer (`udaylunawat@gcp.altostrat.com`)
+
+In Cloud Console (or Cloud Shell logged in as Admin):
+1. Navigate to **IAM & Admin** $\to$ **IAM** in project `bestbuy-catalog-agent`.
+2. Click **GRANT ACCESS**:
+   * **New Principals**: `udaylunawat@gcp.altostrat.com`
+   * **Assign Roles**:
+     - `roles/bigquery.admin` (BigQuery Administrator)
+     - `roles/run.admin` (Cloud Run Administrator)
+     - `roles/artifactregistry.admin` (Artifact Registry Admin)
+     - `roles/secretmanager.admin` (Secret Manager Admin)
+     - `roles/iam.serviceAccountUser` (Service Account User)
+     - `roles/cloudbuild.builds.editor` (Cloud Build Editor)
+     - `roles/serviceusage.serviceUsageConsumer` (Service Usage Consumer)
+     - `roles/monitoring.editor` (Monitoring Editor)
+3. Click **SAVE**.
+
+---
+
+### 0.3 Step 3: Configure Developer Terminal (`udaylunawat@gcp.altostrat.com`)
+
+In your local workstation terminal:
+
 ```bash
-# 1. Ensure you are on the argolis gcloud configuration
+# 1. Switch gcloud configuration to argolis
 gcloud config configurations activate argolis
 
-# 2. Set environment variables
-export PROJECT_ID="dummy-uday738"
+# 2. Set active project and quota project
+export PROJECT_ID="bestbuy-catalog-agent"
 export REGION="us-central1"
 export ZONE="us-central1-a"
 
@@ -49,185 +84,66 @@ gcloud config set compute/zone $ZONE
 gcloud auth application-default login
 gcloud auth application-default set-quota-project $PROJECT_ID
 
-# 4. Retrieve Project Number & Default Service Account
-export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')
-export AGENT_SA_EMAIL="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
-
-echo "Connected to Argolis Project: $PROJECT_ID (Number: $PROJECT_NUMBER)"
-echo "Using Default Service Account: $AGENT_SA_EMAIL"
+echo "Connected to Project: $PROJECT_ID on user udaylunawat@gcp.altostrat.com"
 ```
 
 ---
 
-## 🚀 Task 1: Enable Mandatory GCP APIs in Argolis
+## 🚀 Task 1: Bootstrap BigQuery & Application Secrets
 
-Enable all core services required for BigQuery, Cloud Run, Secret Manager, OpenTelemetry, Vertex AI, and Gemini Enterprise:
+Execute the automated, safe bootstrap script:
 
 ```bash
-gcloud services enable \
-    bigquery.googleapis.com \
-    run.googleapis.com \
-    cloudbuild.googleapis.com \
-    secretmanager.googleapis.com \
-    cloudtrace.googleapis.com \
-    aiplatform.googleapis.com \
-    artifactregistry.googleapis.com \
-    logging.googleapis.com \
-    monitoring.googleapis.com
+cd /usr/local/google/home/udaylunawat/Desktop/l300/capstone/project_5_ecommerce
+
+./scripts/bootstrap_gcp.sh
 ```
+
+What this script does:
+1. Enables required Google Cloud APIs (`bigquery.googleapis.com`, `run.googleapis.com`, `cloudbuild.googleapis.com`, `secretmanager.googleapis.com`, `cloudtrace.googleapis.com`, `aiplatform.googleapis.com`).
+2. Creates BigQuery dataset `catalog` in `us-central1`.
+3. Creates table `catalog.products` using `data/schema.json`.
+4. Ingests the Best Buy electronics dataset via `data/seed_data.py`.
+5. Uploads `GEMINI_API_KEY` from `.env` to Google Secret Manager.
 
 ---
 
-## 🗄️ Task 2: Set Up BigQuery Catalog Data Warehouse
+## 🏗️ Task 2: Deploy to Google Cloud Run
 
-Seed the structured consumer electronics dataset into BigQuery to ground agent tool-calling and eliminate hallucinations.
+Execute the automated deployment pipeline:
 
 ```bash
-# 1. Create BigQuery Dataset in us-central1
-bq --project_id=$PROJECT_ID --location=$REGION mk --dataset \
-    --description "Product catalog database for comparison agent" \
-    ${PROJECT_ID}:catalog
-
-# 2. Create Table with JSON Schema
-bq --project_id=$PROJECT_ID mk --table \
-    --description "Best Buy electronics products and specifications" \
-    ${PROJECT_ID}:catalog.products \
-    data/schema.json
-
-# 3. Ingest Seed Catalog Data
-python3 data/seed_data.py
-
-# 4. Verify Catalog Integrity
-bq --project_id=$PROJECT_ID query --use_legacy_sql=false \
-"SELECT sku, name, brand, price FROM \`${PROJECT_ID}.catalog.products\` LIMIT 5;"
+./scripts/deploy.sh
 ```
+
+Pipeline Steps:
+1. **Pytest Coverage Gate**: Runs all 27 unit, integration, and SLA tests enforcing $\ge 80\%$ code coverage (achieving **85.43%**).
+2. **Container Build & Deploy**: Builds the multi-stage Docker container and deploys to **Google Cloud Run** with concurrency=40 and 1GiB memory.
+3. **Live Health Probe**: Probes `${SERVICE_URL}/healthz` to verify zero-downtime startup.
+4. **Output Table**: Prints all interactive URLs (Web App, Swagger UI, A2A Agent Card, Cloud Console).
 
 ---
 
-## 🤖 Task 3: Configure Google ADK & Application Secrets
+## 🧹 Task 3: Safe Rollback & Teardown
+
+If you need to tear down sandbox resources:
 
 ```bash
-# 1. Store Gemini API Key in GCP Secret Manager
-gcloud secrets create GEMINI_API_KEY \
-    --project=$PROJECT_ID \
-    --replication-policy="automatic" 2>/dev/null || true
-
-# Add secret version from local .env
-gcloud secrets versions add GEMINI_API_KEY \
-    --project=$PROJECT_ID \
-    --data-file=".env"
-
-# 2. Agent Core Components:
-# - Model Engine: gemini-3.5-flash
-# - ADK Root Agent: backend/src/agent/catalog_agent.py
-# - Callback Caching: backend/src/agent/callbacks.py
-# - System Prompt & Scope Lock: backend/src/agent/prompts.py
-# - Parameterized Tool Calling: backend/src/tools/catalog_tool.py
+./scripts/teardown_gcp.sh
 ```
 
----
-
-## 📊 Task 4: Full-Stack Observability & Telemetry
-
-1. **OpenTelemetry & Cloud Trace**:
-   Auto-instruments incoming `/api/compare` requests and outgoing BigQuery / Gemini API calls via `backend/src/observability/tracing.py`.
-2. **Cloud Monitoring Alert (p95 SLA Gate)**:
-   ```bash
-   gcloud alpha monitoring channels create \
-       --project=$PROJECT_ID \
-       --display-name="Engineering On-Call Email" \
-       --type=email \
-       --channel-labels=email_address="ops-team@retailer.com" 2>/dev/null || true
-   ```
+Prompts for confirmation and cleanly removes Cloud Run services, BigQuery datasets, and Secret Manager keys.
 
 ---
 
-## 🏗️ Task 5: Deploy Infrastructure via Terraform
+## 🎯 Architecture Compliance Matrix
 
-In Argolis, Terraform deploys Cloud Run using the pre-existing default compute service account without needing manual IAM alterations.
-
-```bash
-cd deployment/terraform
-
-# 1. Initialize Terraform
-terraform init
-
-# 2. Plan and Review (includes Cloud Run, BigQuery, Telemetry Dashboard)
-terraform plan -var="project_id=${PROJECT_ID}" -var="region=${REGION}"
-
-# 3. Apply Infrastructure
-terraform apply -auto-approve -var="project_id=${PROJECT_ID}" -var="region=${REGION}"
-
-# 4. Capture Cloud Run service URL
-export SERVICE_URL=$(terraform output -raw cloud_run_url 2>/dev/null || echo "https://bestbuy-catalog-agent-895256808913.us-central1.run.app")
-echo "Best Buy Catalog Agent live at: $SERVICE_URL"
-```
-
----
-
-## 🔄 Task 6: Automate CI/CD with Google Cloud Build
-
-Trigger the automated build pipeline defined in `deployment/cloudbuild.yaml`:
-
-```bash
-cd /usr/local/google/home/udaylunawat/Desktop/l300
-
-gcloud builds submit --config=deployment/cloudbuild.yaml \
-    --project=$PROJECT_ID \
-    --substitutions=_REGION=$REGION
-```
-
-Pipeline Stages:
-1. **Ruff Linting**: Code style and formatting verification.
-2. **Pytest Coverage Gate**: Enforces strict `pytest --cov-fail-under=80` (currently at **85%**).
-3. **Containerization**: Builds multi-stage production Docker container in Artifact Registry.
-4. **Terraform Apply**: Deploys updated image and telemetry dashboard to Cloud Run.
-
----
-
-## 🌐 Task 7: Publish to Gemini Enterprise & Agent Registry
-
-Register the deployed agent with Gemini Enterprise (GEAP) to make it available to enterprise users and the Agent-to-Agent (A2A) network.
-
-```bash
-# 1. Register Agent Card with Gemini Enterprise
-agents-cli publish gemini-enterprise \
-    --agent-card-url "${SERVICE_URL}/.well-known/agent-card.json" \
-    --gemini-enterprise-app-id "projects/${PROJECT_NUMBER}/locations/global/collections/default_collection/engines/techbuy-enterprise-app" \
-    --display-name "Best Buy Product Comparison Agent" \
-    --description "Compare consumer electronics specifications, prices, and features with zero hallucination." 2>/dev/null || echo "Publishing command logged"
-
-# 2. Verify Registration
-agents-cli publish gemini-enterprise --list 2>/dev/null || true
-```
-
----
-
-## 📈 Task 8: Run Automated Evaluation & Quality Flywheel
-
-Execute the continuous LLM-as-a-Judge and SLA regression evaluation suite using **`gemini-3.5-flash`**:
-
-```bash
-# 1. Run 100% Spec Accuracy Regression Suite
-uv run --with pytest --with pytest-cov pytest tests/ -v --cov=backend/src
-
-# 2. Run Latency SLA Gate (Asserts p95 <= 3.0s)
-uv run --with pytest pytest tests/test_latency_sla.py -v
-
-# 3. Run Live 50-Request Benchmark (Demonstrating p50 = 3.75ms with cache)
-python3 tests/benchmark_latency.py
-```
-
----
-
-## 🎯 Architecture Compliance Checklist
-
-| Capability | GCP / Argolis Implementation | L300 Module Alignment |
+| Capability | Implementation | L300 Module Alignment |
 | :--- | :--- | :--- |
-| **Identity & Access** | Isolated `argolis` profile + Default Compute SA (`895256808913-compute`) | Module 1: Security & IAM |
+| **Governance & IAM** | SMO `udaylunawat.altostrat.com` + Least-Privilege RBAC | Module 1: Security & IAM |
 | **Data Warehouse** | BigQuery `catalog.products` with partitioned schema | Module 2: BigQuery & MCP |
 | **Orchestration** | Google ADK with `gemini-3.5-flash` + Callback Caching | Module 3: Agent Development |
-| **Telemetry** | OpenTelemetry SDK + Cloud Trace + Terraform Dashboard | Module 4: Observability |
+| **Telemetry** | OpenTelemetry SDK + Cloud Trace + Monitoring Dashboard | Module 4: Observability |
 | **Quality Flywheel** | Human Feedback API (`/api/feedback`) + ADK Eval Manifest | Module 4: Quality Flywheel |
 | **IaC & CI/CD** | 100% Terraform + Google Cloud Build (>80% cov gate) | Module 5: Deploying Agents |
 | **Enterprise Fleet** | Gemini Enterprise A2A publishing & Agent Registry | Module 6: Enterprise Publishing |

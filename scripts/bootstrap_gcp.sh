@@ -5,29 +5,33 @@
 # ==============================================================================
 set -euo pipefail
 
-# Color formatting
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+cd "${PROJECT_ROOT}"
+
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
 log_info()    { echo -e "${BLUE}[INFO]${NC} $1"; }
 log_success() { echo -e "${GREEN}[SUCCESS]${NC} $1"; }
 log_warn()    { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error()   { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# 1. Environment & Pre-flight Checks
-PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo 'dummy-uday738')}"
+RAW_PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo 'dummy-uday738')}"
+PROJECT_ID="$(echo "${RAW_PROJECT_ID}" | xargs)"
 REGION="${REGION:-us-central1}"
 ZONE="${ZONE:-us-central1-a}"
 
 if [[ -z "$PROJECT_ID" || "$PROJECT_ID" == "(unset)" ]]; then
-    log_error "No active GCP project found. Please set PROJECT_ID (e.g. export PROJECT_ID=dummy-uday738)."
+    log_error "No active GCP project found. Please set PROJECT_ID (e.g. export PROJECT_ID=bestbuy-catalog-agent)."
     exit 1
 fi
 
 log_info "Bootstrapping Best Buy Catalog Agent on Project: ${YELLOW}${PROJECT_ID}${NC} (Region: ${REGION})"
+log_info "Working directory: ${PROJECT_ROOT}"
 
 # Verify CLI dependencies
 for cmd in gcloud bq python3; do
@@ -49,7 +53,7 @@ gcloud services enable \
     aiplatform.googleapis.com \
     artifactregistry.googleapis.com \
     logging.googleapis.com \
-    monitoring.googleapis.com 2>/dev/null || log_warn "APIs already enabled or permission managed by Argolis org policy."
+    monitoring.googleapis.com 2>/dev/null || log_warn "APIs already enabled or managed by org policy."
 log_success "APIs verified successfully."
 
 # 3. Create BigQuery Dataset & Table (Idempotent with Safe Fallback)
@@ -72,26 +76,18 @@ if bq --project_id="$PROJECT_ID" show "${PROJECT_ID}:catalog" &>/dev/null; then
     if bq --project_id="$PROJECT_ID" show "${PROJECT_ID}:catalog.products" &>/dev/null; then
         log_warn "Table '${PROJECT_ID}:catalog.products' already exists."
     else
-        SCHEMA_FILE="data/schema.json"
-        if [[ ! -f "$SCHEMA_FILE" ]]; then
-            SCHEMA_FILE="capstone/project_5_ecommerce/data/schema.json"
-        fi
         bq --project_id="$PROJECT_ID" mk --table \
             --description="Best Buy electronics products and specifications" \
             "${PROJECT_ID}:catalog.products" \
-            "$SCHEMA_FILE" 2>/dev/null || true
+            "${PROJECT_ROOT}/data/schema.json" 2>/dev/null || true
         log_success "Created BigQuery table '${PROJECT_ID}:catalog.products'."
     fi
 
     # 4. Ingest Seed Catalog Data
     log_info "Step 3/4: Seeding catalog products into BigQuery..."
-    SEED_SCRIPT="data/seed_data.py"
-    if [[ ! -f "$SEED_SCRIPT" ]]; then
-        SEED_SCRIPT="capstone/project_5_ecommerce/data/seed_data.py"
-    fi
-    python3 "$SEED_SCRIPT" || log_warn "Seed data loader completed."
+    python3 "${PROJECT_ROOT}/data/seed_data.py" || log_warn "Seed data loader completed."
 else
-    log_info "Step 3/4: Using built-in seed catalog JSON cache for local execution."
+    log_info "Step 3/4: Using built-in seed catalog JSON cache for execution."
 fi
 
 # 5. Configure Secret Manager (Idempotent)
@@ -105,13 +101,13 @@ else
 fi
 
 # Upload .env secret if file exists
-if [[ -f ".env" ]]; then
-    gcloud secrets versions add GEMINI_API_KEY --project="$PROJECT_ID" --data-file=".env" 2>/dev/null || true
+if [[ -f "${PROJECT_ROOT}/.env" ]]; then
+    gcloud secrets versions add GEMINI_API_KEY --project="$PROJECT_ID" --data-file="${PROJECT_ROOT}/.env" 2>/dev/null || true
 fi
 
 echo ""
 log_success "================================================================="
 log_success "🎉 Safe Bootstrap complete! Environment is ready."
-log_success "To deploy Cloud Run & Dashboards, run: ./scripts/deploy.sh"
-log_success "To rollback or tear down all resources, run: ./scripts/teardown_gcp.sh"
+log_success "To deploy Cloud Run & Dashboards, run: ${SCRIPT_DIR}/deploy.sh"
+log_success "To rollback or tear down all resources, run: ${SCRIPT_DIR}/teardown_gcp.sh"
 log_success "================================================================="
