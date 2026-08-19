@@ -24,11 +24,11 @@
 
 ---
 
-## 🌐 Section 0: Argolis Self-Managed Organization Setup (`udaylunawat.altostrat.com`)
+## 🌐 Section 0: Complete Argolis Self-Managed Organization (SMO) Setup
 
 In an **Argolis Self-Managed Organization (SMO)**, governance follows a two-tier identity model:
 1. **Super Admin Identity (`admin@udaylunawat.altostrat.com`)**: Owns the organization and $2,000 funding account. Used for project provisioning and IAM delegation.
-2. **Developer User Identity (`udaylunawat@gcp.altostrat.com`)**: Your daily Google employee account added to the project with **Least-Privilege Developer Roles**.
+2. **Developer User Identity (`udaylunawat@gcp.altostrat.com`)**: Daily Google employee account added to the project with **Least-Privilege Developer Roles**.
 
 ---
 
@@ -37,41 +37,98 @@ In an **Argolis Self-Managed Organization (SMO)**, governance follows a two-tier
 1. Open **[Google Cloud Console](https://console.cloud.google.com/)** logged in as **`admin@udaylunawat.altostrat.com`**.
 2. Select Organization: **`udaylunawat.altostrat.com`**.
 3. Click **NEW PROJECT**:
-   * **Project Name**: `Best Buy Catalog Agent`
+   * **Project Name**: `bestbuy-catalog-agent`
    * **Project ID**: `bestbuy-catalog-agent`
    * **Billing Account**: Select your `$2,000` Argolis Billing Account.
 4. Click **CREATE**.
+5. Note your **Project Number** (e.g. `16419621690`) from the project dashboard.
 
 ---
 
-### 0.2 Step 2: Grant Least-Privilege IAM Roles to Developer (`udaylunawat@gcp.altostrat.com`)
+### 0.2 Step 2: Complete IAM Permissions Setup (Google "Secure-by-Default" Baseline)
 
-In Cloud Console (or Cloud Shell logged in as Admin):
-1. Navigate to **IAM & Admin** $\to$ **IAM** in project `bestbuy-catalog-agent`.
-2. Click **GRANT ACCESS**:
-   * **New Principals**: `udaylunawat@gcp.altostrat.com`
-   * **Assign Roles**:
-     - `roles/bigquery.admin` (BigQuery Administrator)
-     - `roles/run.admin` (Cloud Run Administrator)
-     - `roles/artifactregistry.admin` (Artifact Registry Admin)
-     - `roles/secretmanager.admin` (Secret Manager Admin)
-     - `roles/iam.serviceAccountUser` (Service Account User)
-     - `roles/cloudbuild.builds.editor` (Cloud Build Editor)
-     - `roles/serviceusage.serviceUsageConsumer` (Service Usage Consumer)
-     - `roles/monitoring.editor` (Monitoring Editor)
-3. Click **SAVE**.
+Under Google's **Secure-by-Default IAM baseline**, both the **Developer User** and the **System Service Accounts** require explicit roles to build containers and deploy serverless workloads.
+
+#### A. Required Developer Roles (`udaylunawat@gcp.altostrat.com`)
+In Cloud Console under project `bestbuy-catalog-agent` $\to$ **IAM & Admin** $\to$ **IAM** $\to$ **Grant Access**:
+
+| Role ID | Role Title | Purpose |
+| :--- | :--- | :--- |
+| `roles/run.admin` | Cloud Run Admin | Deploy, configure, and manage Cloud Run revisions |
+| `roles/bigquery.admin` | BigQuery Administrator | Create dataset `catalog`, table `products`, and load data |
+| `roles/storage.admin` | Storage Admin | Create and manage `run-sources-*` build buckets |
+| `roles/artifactregistry.admin` | Artifact Registry Admin | Store and retrieve built container images |
+| `roles/secretmanager.admin` | Secret Manager Admin | Store API keys (`GEMINI_API_KEY`) securely |
+| `roles/iam.serviceAccountUser` | Service Account User | Authorize Cloud Run to run as the runtime service account |
+| `roles/cloudbuild.builds.editor`| Cloud Build Editor | Submit container build and deployment jobs |
+| `roles/serviceusage.serviceUsageConsumer` | Service Usage Consumer | Consume GCP APIs and quotas |
+| `roles/monitoring.editor` | Monitoring Editor | Create and view Cloud Monitoring dashboards |
 
 ---
 
-### 0.3 Step 3: Configure Developer Terminal (`udaylunawat@gcp.altostrat.com`)
+#### B. Required Service Account Roles (Build & Runtime Automation)
+In Cloud Console $\to$ **IAM & Admin** $\to$ **IAM** $\to$ **Grant Access**:
 
-In your local workstation terminal:
+| Principal (Service Account) | Role ID | Role Title | Purpose |
+| :--- | :--- | :--- | :--- |
+| `PROJECT_NUMBER-compute@developer.gserviceaccount.com`<br>*(e.g. `16419621690-compute@developer.gserviceaccount.com`)* | `roles/storage.objectViewer` | Storage Object Viewer | Required for Cloud Build worker to fetch source archive |
+| `PROJECT_NUMBER-compute@developer.gserviceaccount.com` | `roles/cloudbuild.builds.builder` | Cloud Build Builder | Execute buildpacks and container compilation |
+| `PROJECT_NUMBER-compute@developer.gserviceaccount.com` | `roles/logging.logWriter` | Logs Writer | Stream build logs to Cloud Logging |
+| `PROJECT_NUMBER@cloudbuild.gserviceaccount.com`<br>*(if present)* | `roles/run.admin` | Cloud Run Admin | Deploy built container to Cloud Run |
+| `PROJECT_NUMBER@cloudbuild.gserviceaccount.com`<br>*(if present)* | `roles/iam.serviceAccountUser` | Service Account User | Act as runtime service account |
+
+---
+
+### 0.3 One-Shot CLI Script for Super Admin (Alternative to Console UI)
+
+If running as `admin@udaylunawat.altostrat.com` in Cloud Shell:
 
 ```bash
-# 1. Switch gcloud configuration to argolis
+export PROJECT_ID="bestbuy-catalog-agent"
+export PROJECT_NUMBER="$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')"
+export DEVELOPER="udaylunawat@gcp.altostrat.com"
+
+# 1. Grant Developer User Roles
+for role in \
+    roles/run.admin \
+    roles/bigquery.admin \
+    roles/storage.admin \
+    roles/artifactregistry.admin \
+    roles/secretmanager.admin \
+    roles/iam.serviceAccountUser \
+    roles/cloudbuild.builds.editor \
+    roles/serviceusage.serviceUsageConsumer \
+    roles/monitoring.editor; do
+    gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+        --member="user:${DEVELOPER}" \
+        --role="$role"
+done
+
+# 2. Grant Compute & Build Service Account Roles
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+    --role="roles/storage.objectViewer"
+
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+    --role="roles/cloudbuild.builds.builder"
+
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+    --role="roles/logging.logWriter"
+```
+
+---
+
+### 0.4 Step 3: Configure Developer Terminal (`udaylunawat@gcp.altostrat.com`)
+
+In your workstation terminal:
+
+```bash
+# 1. Ensure on argolis configuration
 gcloud config configurations activate argolis
 
-# 2. Set active project and quota project
+# 2. Point to project
 export PROJECT_ID="bestbuy-catalog-agent"
 export REGION="us-central1"
 export ZONE="us-central1-a"
@@ -80,8 +137,7 @@ gcloud config set project $PROJECT_ID
 gcloud config set compute/region $REGION
 gcloud config set compute/zone $ZONE
 
-# 3. Authenticate Application Default Credentials (ADC)
-gcloud auth application-default login
+# 3. Set Quota Project on Application Default Credentials
 gcloud auth application-default set-quota-project $PROJECT_ID
 
 echo "Connected to Project: $PROJECT_ID on user udaylunawat@gcp.altostrat.com"
@@ -118,7 +174,7 @@ Execute the automated deployment pipeline:
 
 Pipeline Steps:
 1. **Pytest Coverage Gate**: Runs all 27 unit, integration, and SLA tests enforcing $\ge 80\%$ code coverage (achieving **85.43%**).
-2. **Container Build & Deploy**: Builds the multi-stage Docker container and deploys to **Google Cloud Run** with concurrency=40 and 1GiB memory.
+2. **Container Build & Deploy**: Builds the multi-stage Docker container via Google Cloud Buildpacks and deploys to **Google Cloud Run** in `us-central1`.
 3. **Live Health Probe**: Probes `${SERVICE_URL}/healthz` to verify zero-downtime startup.
 4. **Output Table**: Prints all interactive URLs (Web App, Swagger UI, A2A Agent Card, Cloud Console).
 
