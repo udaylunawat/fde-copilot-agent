@@ -203,3 +203,48 @@ Prompts for confirmation and cleanly removes Cloud Run services, BigQuery datase
 | **Quality Flywheel** | Human Feedback API (`/api/feedback`) + ADK Eval Manifest | Module 4: Quality Flywheel |
 | **IaC & CI/CD** | 100% Terraform + Google Cloud Build (>80% cov gate) | Module 5: Deploying Agents |
 | **Enterprise Fleet** | Gemini Enterprise A2A publishing & Agent Registry | Module 6: Enterprise Publishing |
+
+---
+
+## 7. How to Access the Live Web App in Your Browser (Resolving 403 Forbidden)
+
+### Why 403 Forbidden Occurs by Default
+In Argolis Self-Managed Organizations, the default organization policy **Domain Restricted Sharing** (`constraints/iam.allowedPolicyMemberDomains`) prevents granting public anonymous invoker (`allUsers`) permissions on Cloud Run.
+
+### Solution 1: Instant Authenticated Proxy (Recommended for Developers)
+You can open the live application locally while it runs 100% on Google Cloud Run by using the official `gcloud` proxy:
+
+```bash
+gcloud run services proxy bestbuy-catalog-agent \
+    --project=bestbuy-catalog-agent \
+    --region=us-central1 \
+    --port=8080
+```
+
+Once running, navigate to:
+* 🌐 **Web Comparison UI**: [http://localhost:8080](http://localhost:8080)
+* 📑 **Interactive OpenAPI / Swagger**: [http://localhost:8080/docs](http://localhost:8080/docs)
+* 🤖 **A2A Agent Card**: [http://localhost:8080/.well-known/agent-card.json](http://localhost:8080/.well-known/agent-card.json)
+
+`gcloud` will automatically inject your authenticated session credentials into every request.
+
+---
+
+### Solution 2: Make Cloud Run Publicly Accessible via Org Admin
+If you want the raw `https://*.run.app` URL to be accessible directly in any browser tab without proxying:
+
+1. Sign into the Google Cloud Console with your **Super Admin** identity: `admin@udaylunawat.altostrat.com`.
+2. Go to **IAM & Admin** $\to$ **[Organization Policies](https://console.cloud.google.com/iam-admin/orgpolicies?project=bestbuy-catalog-agent)**.
+3. In the filter box, type **`Domain restricted sharing`** (`constraints/iam.allowedPolicyMemberDomains`).
+4. Click on the policy name $\to$ Click **MANAGE POLICY** (or **EDIT**).
+5. Choose **Override parent's policy**.
+6. Under **Policy values**, select **Allow all** (or delete the enforcement rule) $\to$ Click **Save**.
+7. In your terminal, run:
+   ```bash
+   gcloud run services add-iam-policy-binding bestbuy-catalog-agent \
+       --member="allUsers" \
+       --role="roles/run.invoker" \
+       --project=bestbuy-catalog-agent \
+       --region=us-central1
+   ```
+8. The service URL `https://bestbuy-catalog-agent-ga5in3utkq-uc.a.run.app` will now load directly in any public browser window.
