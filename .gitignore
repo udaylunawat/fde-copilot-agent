@@ -38,9 +38,7 @@ build/
 
 # Workspace isolation
 ambient-expense-agent/
-capstone/
 cookies.txt
 data/cookies.txt
 *cookies*
-scripts/
 .worktrees/

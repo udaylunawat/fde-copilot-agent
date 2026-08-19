@@ -1,0 +1,74 @@
+[
+  {
+    "name": "sku",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Unique product SKU / Item Identifier"
+  },
+  {
+    "name": "name",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Full product title and model name"
+  },
+  {
+    "name": "brand",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Brand manufacturer (e.g. Apple, Samsung, Dell, Sony)"
+  },
+  {
+    "name": "category",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Product category (e.g. Laptops, Tablets, Smartphones, Headphones, Monitors)"
+  },
+  {
+    "name": "price",
+    "type": "FLOAT64",
+    "mode": "REQUIRED",
+    "description": "Current retail price in USD"
+  },
+  {
+    "name": "originalPrice",
+    "type": "FLOAT64",
+    "mode": "NULLABLE",
+    "description": "MSRP original price before discounts"
+  },
+  {
+    "name": "rating",
+    "type": "FLOAT64",
+    "mode": "NULLABLE",
+    "description": "Average customer star rating (1.0 to 5.0)"
+  },
+  {
+    "name": "reviewCount",
+    "type": "INT64",
+    "mode": "NULLABLE",
+    "description": "Total number of customer reviews"
+  },
+  {
+    "name": "shortDescription",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Short marketing summary"
+  },
+  {
+    "name": "longDescription",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Detailed product description"
+  },
+  {
+    "name": "specifications",
+    "type": "JSON",
+    "mode": "REQUIRED",
+    "description": "Dynamic key-value technical specifications (cpu, ram, storage, battery, display, ports, weight, etc.)"
+  },
+  {
+    "name": "updated_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Timestamp of record last catalog sync"
+  }
+]

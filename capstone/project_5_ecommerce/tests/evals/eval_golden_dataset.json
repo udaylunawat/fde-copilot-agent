@@ -1,0 +1,37 @@
+[
+  {
+    "eval_id": "TC-001",
+    "category": "Tablets",
+    "prompt": "Compare iPad Pro 11-inch with Samsung Galaxy Tab S9",
+    "expected_skus": ["TAB-APL-IPRO11-M4", "TAB-SAM-GTS9-128"],
+    "expected_prices": {"TAB-APL-IPRO11-M4": 999.00, "TAB-SAM-GTS9-128": 799.99}
+  },
+  {
+    "eval_id": "TC-002",
+    "category": "Laptops",
+    "prompt": "What is the difference between MacBook Pro 14 M3 Pro and Dell XPS 14?",
+    "expected_skus": ["LAP-APL-MBP14-M3P", "LAP-DEL-XPS14-U7"],
+    "expected_prices": {"LAP-APL-MBP14-M3P": 1999.00, "LAP-DEL-XPS14-U7": 1849.99}
+  },
+  {
+    "eval_id": "TC-003",
+    "category": "Smartphones",
+    "prompt": "Compare iPhone 16 Pro and Samsung Galaxy S24 Ultra cameras and price",
+    "expected_skus": ["PHN-APL-IP16P-256", "PHN-SAM-S24U-256"],
+    "expected_prices": {"PHN-APL-IP16P-256": 1099.00, "PHN-SAM-S24U-256": 1199.99}
+  },
+  {
+    "eval_id": "TC-004",
+    "category": "Headphones",
+    "prompt": "Should I buy Sony WH-1000XM5 or Bose QuietComfort Ultra?",
+    "expected_skus": ["AUD-SNY-WH1000XM5", "AUD-BOS-QCULTRA"],
+    "expected_prices": {"AUD-SNY-WH1000XM5": 349.99, "AUD-BOS-QCULTRA": 379.00}
+  },
+  {
+    "eval_id": "TC-005",
+    "category": "Laptops",
+    "prompt": "Compare Lenovo Yoga Pro 9i against MacBook Pro 14 for creator performance",
+    "expected_skus": ["LAP-LEN-Y9I-A9", "LAP-APL-MBP14-M3P"],
+    "expected_prices": {"LAP-LEN-Y9I-A9": 2099.99, "LAP-APL-MBP14-M3P": 1999.00}
+  }
+]
