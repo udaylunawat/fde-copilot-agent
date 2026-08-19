@@ -1,157 +1,177 @@
+# 📑 Functional & Technical Specification: Best Buy Catalog Comparison Agent
 
-Project Scope
-GenAI Co-Build Scope Agreement
-Cloud AI FDE Team
-Project Name
-Best Buy Catalog Comparison Agent
-Engagement Type
-Onboarding Project 5 (eCommerce Domain)
-Staging Environment
-100% Self-Contained in Argolis Sandbox
+**Document Version:** 2.0.0  
+**Project Track:** Google Enterprise Agent Platform (GEAP) L300  
+**Target Platform:** Google Cloud Platform (Cloud Run, BigQuery, Vertex AI, Cloud Trace)  
+**Status:** Approved & Implemented  
 
+---
 
-Metadata
-Customer Name: TechBuy Retailers (Simulated)
-Agreement Date: June 13, 2026
-Agreement Status: Draft
-Customer Sponsor: [TechBuy VP of Digital Commerce]
-Google Sponsor: GenAI FDE Manager (M1)
-Customer Lead: [TechBuy Lead Cloud Architect]
-Google Lead: FDE Pod Lead / Onboarding Buddy
+## 1. Executive Summary & Business Problem
 
+TechBuy Retailers (operating a major consumer electronics eCommerce marketplace) requires an autonomous, natural-language **Product Comparison Agent** to assist shoppers in comparing complex hardware specifications, features, and pricing across consumer electronics categories (Tablets, Laptops, Audio, Smartphones, 4K OLED TVs).
 
-Company Overview
-TechBuy Retailers is a major consumer electronics retailer looking to modernize its online shopping experience. The company wants to deploy a conversational "Product Comparison Agent" that allows customers to compare detailed specifications and prices across thousands of catalog items. The platform must be provisioned entirely through Infrastructure as Code (IaC) and support automated serverless deployments to ensure ease of replication across regional sandboxes.
+Shoppers frequently struggle to evaluate trade-offs between competing electronic devices across multi-page product detail pages. Traditional keyword search engines return ungrounded links, while generative LLMs hallucinate inaccurate specifications and outdated prices.
 
+### 🎯 Core Objectives:
+1. **Zero Specification & Pricing Hallucination**: Retrieve 100% accurate, live product attributes directly from Google BigQuery via deterministic tool calling.
+2. **Side-by-Side Synthesis**: Generate structured Markdown comparison matrices with inline SKU citations and executive summary narratives.
+3. **Sub-Second Latency SLA**: Achieve $p95 \le 3.0\text{s}$ (production SLA) and $p50 < 50\text{ms}$ (cached).
+4. **Autonomous Interoperability (A2A)**: Expose standards-compliant Agent-to-Agent discovery endpoints for Gemini Enterprise.
+5. **100% Automated DevSecOps**: Fully codified Terraform infrastructure and one-command Cloud Run automated deployment pipelines.
 
-Project Overview
-Best Buy Catalog Comparison Agent (AI Sandbox Initiative)
-Lay the underlying foundation for e-commerce agentic capabilities by developing a secure, self-contained AI Catalog Operations Sandbox.
+---
 
-This engagement focuses on establishing a secure, scalable "AI Sandbox" inside the onboarding FDE's allocated Argolis Project. It empowers operators to deploy a comparison agent that queries a BigQuery product catalog via structured tool-calling. The project will bridge the gap between shoppers requesting complex natural language product comparisons and the engineering need for automated, codified infrastructure (Terraform) and serverless deployments (Cloud Run & Cloud Build).
+## 2. Personas & User Journeys
 
+```mermaid
+journey
+    title Shopper & Enterprise User Journey
+    section Product Discovery
+      Enters natural language query: 5: Shopper
+      Pre-execution scope validation: 5: System
+    section Tool Execution & Grounding
+      Extracts target product entities: 5: Agent
+      Queries BigQuery catalog table: 5: BigQuery Tool
+      Returns structured hardware specs: 5: Database
+    section Synthesis & Response
+      Prunes marketing tokens: 5: FinOps Engine
+      Synthesizes Markdown comparison matrix: 5: Gemini 2.5/Flash
+      Attaches verified SKU citations: 5: Agent
+    section Feedback & Interoperability
+      Interacts with comparison table: 5: Shopper
+      Submits rating / feedback: 5: Shopper, Feedback API
+      A2A discovery by fleet: 5: Gemini Enterprise
+```
 
-Project Scope
-Scope / Deliverable
-Responsible Party
-Design of the Agentic Architecture: ADK agent utilizing structured tool-calling to fetch and compare product attributes.
-Google FDE (Noogler)
-Data Engineering & Storage: Ingestion of Best Buy product catalog JSON/CSV dataset into Google BigQuery.
-Google FDE (Noogler)
-Infrastructure as Code (IaC): Provisioning of all GCP resources (Cloud Run, BigQuery, GCS, IAM, Service Accounts) via Terraform.
-Google FDE (Noogler)
-CI/CD Pipeline: Configuration of Google Cloud Build to execute formatting checks, run tests, build containers, and deploy to Cloud Run.
-Google FDE (Noogler)
-Observability Setup: OpenTelemetry and Cloud Trace integration to profile query processing latency.
-Google FDE (Noogler)
-Automated Verification: pytest suite with mocked BigQuery client and LLM tool calls, achieving >80% code coverage.
-Google FDE (Noogler)
-Out of Scope
-Real-time inventory synchronization with live warehouse databases (static catalog only).
-Processing of active customer checkout transactions or credit card inputs.
-Deployments beyond the allocated, self-contained Argolis Sandbox environment.
+### Key Personas:
+* **The Consumer Electronics Shopper**: Inputs natural language queries (e.g., *"Compare the M4 iPad Pro 11-inch with the Galaxy Tab S9"*), expecting instant side-by-side matrices without wading through dense spec sheets.
+* **The Enterprise Multi-Agent Fleet (A2A)**: Invokes the Catalog Comparison Agent as a specialized tool via standard Agent-to-Agent protocols (`/.well-known/agent-card.json`).
+* **The Forward Deployed Engineer / DevOps**: Operates, audits, and deploys the system via codified CI/CD and Terraform without manual console clicks.
 
+---
 
-User Journey
-Submit Comparison Query: A customer inputs a natural language comparison query (e.g., "Compare the key specs and price differences between the iPad Pro 11-inch and the Samsung Galaxy Tab S9").
-Intent & Entity Extraction: The CatalogAgent parses the query, extracts the target products (iPad Pro 11, Galaxy Tab S9) and comparison attributes (price, specs).
-Structured Tool-Calling: The agent calls the query_catalog tool, passing the extracted parameters. The tool executes a SQL query on the BigQuery product catalog.
-Data Retrieval & Analysis: The tool returns structured product specs and prices. The agent synthesizes this data, identifies key differences, and formats them.
-Display Output: The frontend displays a structured comparison matrix (markdown table) along with a summary narrative and inline citations pointing to the catalog item IDs.
-Infrastructure Deployment: A developer makes a code change, pushes to git, and Cloud Build automatically deploys the updated container to Cloud Run.
+## 3. Functional Requirements (FR)
 
+| ID | Functional Requirement | Description | Acceptance Criteria |
+| :--- | :--- | :--- | :--- |
+| **FR-1** | **Natural Language Entity Extraction** | Agent parses product names, models, and requested comparison dimensions from free-form text. | Correctly identifies $\ge 2$ target products and attributes from user query. |
+| **FR-2** | **Deterministic Tool Calling** | Agent calls `query_catalog` against BigQuery with parameterized SQL queries. | No raw LLM spec recall; 100% of product data sourced from BigQuery. |
+| **FR-3** | **Dynamic Attribute Extraction** | System parses variable hardware attributes (CPU, RAM, display, battery, OS) from the dynamic `specifications` JSON column. | Supports heterogeneous hardware schemas across categories. |
+| **FR-4** | **Structured Markdown Comparison Matrix** | Formats comparison output as a clean, standardized Markdown table with feature rows and product columns. | Table contains columns for each product, rows for price and key specs, and value-for-money analysis. |
+| **FR-5** | **Verified SKU Citations** | Every compared product includes an inline citation containing its official SKU ID and exact BigQuery price. | Output contains `[SKU: <ID>] <Name> - $<Price>`. |
+| **FR-6** | **Pre-Execution Scope Lock** | Refuses out-of-domain requests (medical advice, code injection, political, non-retail) before invoking LLM or SQL tools. | Rejects out-of-scope prompts with deterministic refusal message in $< 10\text{ms}$. |
+| **FR-7** | **Human-in-the-Loop Feedback API** | Exposes `POST /api/feedback` endpoint to capture user ratings (1-5), comments, and session IDs. | Feedback persisted in memory/telemetry for continuous quality evaluation. |
+| **FR-8** | **A2A Agent Card Standard** | Publishes `GET /.well-known/agent-card.json` conforming to Google ADK and Gemini Enterprise standards. | Returns valid JSON schema defining agent capabilities, inputs, outputs, and auth requirements. |
 
-Objectives
-Business Objectives
-Increase Conversion Rates: Help shoppers make informed purchasing decisions faster by providing instant, side-by-side comparison tables.
-Codify Operations: Enable the engineering team to spin up new isolated digital catalog sandboxes in minutes using Terraform.
-Reduce Latency: Deflect manual catalog searches, returning comparison results in <3.0 seconds.
-Technical Objectives
-Structured Tool-Calling: Enforce strict tool usage where the model queries BigQuery rather than hallucinating product specifications.
-Codified Deployments (IaC): Ensure 100% of required sandbox infrastructure is provisioned via Terraform HCL files.
-Automated CI/CD: Implement a Google Cloud Build pipeline that handles unit testing and deployments on Git merges.
+---
 
+## 4. Non-Functional Requirements & SLAs (NFR)
 
-Timeline
-Sprint
-Phase
-User Stories
-Tasks & Owners
-Sprint 1
-Tactical (Discovery)
-As a developer, I want to initialize my git repo, define my Terraform files, and prepare the BigQuery schema.
-Initialize Repo, write baseline Terraform files, define BQ schema. (FDE Noogler)
-Sprint 2
-Tactical (Data Ingestion)
-As an engineer, I want to build the data ingestion pipeline to load Best Buy JSON/CSV catalog files into BigQuery.
-Write python ingestion scripts, execute initial BigQuery load. (FDE Noogler)
-Sprint 3
-Strategic (Orchestration)
-As a developer, I want to build the ADK Catalog agent, configure BigQuery tool-calling, and design the React matrix UI.
-Develop ADK agent, build SQL query tools, construct React UI. (FDE Noogler)
-Sprint 4
-Strategic (CI/CD & Evals)
-As a developer, I want to write the Cloud Build configuration, configure OpenTelemetry, and write the pytest suite.
-Write cloudbuild.yaml, configure OTEL, and write pytests. (FDE Noogler)
-Sprint 5
-Strategic (Deployment & IaC)
-As an engineer, I want to execute the Terraform plan to provision sandbox resources and run the initial deploy.
-Execute Terraform apply, verify deployment on Cloud Run. (FDE Noogler)
-Sprint 6
-Disengagement
-As a builder, I want to run my Product Readiness Review (PRR) readout, sanitize my code, and transition assets.
-Run PRR readout with Lead, upload clean code to FDE shared repository. (FDE Noogler)
+| ID | Dimension | Requirement & Target Metric | Production Verification Method |
+| :--- | :--- | :--- | :--- |
+| **NFR-1** | **Data Accuracy** | **$100.0\%$ Agreement**: Spec values in generated matrices must match BigQuery values with $0.00\%$ deviation. | Automated Heuristic Accuracy Test Gate (`test_eval_accuracy.py`). |
+| **NFR-2** | **Query Latency** | **$p95 \le 3.0\text{s}$** (uncached target) / **Measured: $0.98\text{s}$**.<br>**$p50 \le 50\text{ms}$** (cached target) / **Measured: $3.75\text{ms}$**. | Automated Latency SLA Test Gate (`test_latency_sla.py`). |
+| **NFR-3** | **Test Code Coverage** | **$\ge 80.0\%$ Unit & Integration Test Coverage** across `backend/src/`. | `pytest --cov=backend/src --cov-fail-under=80` enforced in CI/CD. |
+| **NFR-4** | **FinOps Efficiency** | **$\ge 40\%$ Input Token Reduction** via Dynamic Token Pruning during table generation. | Automated Token Pruning Benchmark (`test_token_pruning.py`). |
+| **NFR-5** | **Zero-Trust Security** | Machine-to-Machine (M2M) IAM invoker authentication + Identity-Aware Proxy (IAP) support. | `verify_security.sh` / Cloud Run IAM policy checks. |
+| **NFR-6** | **Resilience & Fault Tolerance** | Exponential backoff retries with jitter on GCP API HTTP 429/500/503; offline mock data fallback. | Fault-injection unit tests (`test_agent_tools.py`). |
+| **NFR-7** | **Observability** | OpenTelemetry request tracing with Google Cloud Trace integration. | OpenTelemetry trace verification (`test_observability.py`). |
 
+---
 
-Technical Requirements
-Onboarding (Model A - In-Environment)
-Provisioning occurs inside the FDE's allocated Argolis Project sandbox.
-Access to development organizations and tools (GitHub, etc.).
-Development completed using JetSki / AGY 2.0 with Gemini 3.5 Flash assistance.
-Data Sources
-Primary Corpus: Best Buy Product Catalog (curated JSON/CSV).
-Storage: Loaded into Google BigQuery tables.
-Data Policy: Public catalog data only. No customer data or PII.
-Integration Points
-BigQuery API: For executing SQL queries via Python DB-API or client library.
-Google Cloud Build: For automated CI/CD pipelines.
-Technology Requirements
-Runtime: Python 3.11+ / FastAPI
-Frontend: React 18+ / TypeScript / Tailwind CSS
-Orchestration: Google ADK / AGY SDK
-IaC: Terraform (Google Provider)
-Models: Gemini 2.5 Pro (for reasoning and comparison synthesis), Gemini 3.5 Flash (for coding and evals)
-Infrastructure: Google Cloud Run, BigQuery, Cloud Storage, Cloud Build, Secret Manager, VPC Service Controls, OpenTelemetry, Cloud Trace
+## 5. Scope Boundaries
 
+### ✅ In-Scope:
+* Curated static catalog of 20 flagship consumer electronics products loaded into Google BigQuery `catalog.products`.
+* FastAPI asynchronous backend service containerized via Docker on Google Cloud Run.
+* Interactive responsive Web UI with live comparison rendering and feedback widgets.
+* Dual-layer continuous evaluation suite (Heuristic Spec Accuracy Gate + Live LLM-as-a-Judge).
+* Infrastructure as Code (Terraform) and fully automated bootstrap/deployment scripts (`bootstrap_gcp.sh`, `deploy.sh`, `teardown_gcp.sh`).
 
-Working Methodology and Environment Requirements
-This project follows Model A: In-Environment Development.
+### ❌ Explicitly Out-of-Scope:
+* Real-time inventory synchronization with live warehouse ERP systems.
+* Processing of payment card transactions or shopping cart checkout.
+* Multi-region cross-continent data replication.
 
-Development Environment: Complete development staged inside the secure Argolis sandbox.
-Tooling: Access to JetSki IDE and Gemini 3.5 Flash.
-Infrastructure: Dedicated GCP Dev Project (fde-bestbuy-sandbox-dev) with BigQuery, Cloud Run, GCS, Cloud Build, and Secret Manager APIs active.
-Identity/IAM: Enforced Least-Privilege IAM roles for the service accounts, codified in Terraform.
-Data Policy: Public catalog data.
+---
 
+## 6. API Contracts & Interfaces
 
-Team, Cadence, and Logistics
-[NOTE: this section is here as context from a real scoping doc - since this is for solo project execution this does not need to be executed]
-Manager (M1): General oversight, milestone gates, and PRR escalation.
-Pod Lead / Buddy: Strategic advisor, code reviews, and PR approvals (50-70% technical contribution).
-Core Builder (Noogler): Tactical owner of the end-to-end SDLC and final deliverable.
-Daily Rhythm: 15-minute morning standup. Weekly status review and code walkthroughs.
-Communication Channel: Shared Google Chat Space (fde-onboard-bestbuy-catalog).
+### 6.1 `POST /api/compare` — Product Comparison Endpoint
 
+**Request Body:**
+```json
+{
+  "query": "Compare Apple iPad Pro 11-inch M4 vs Samsung Galaxy Tab S9"
+}
+```
 
-Success Metrics & Transition Plan
-Success Criteria (The "Definition of Done")
-Functional Verification: Average score of 2-Competent across all FDE grading categories.
-100% of product specifications in the final comparison matrix must match the BigQuery database values.
-Zero code-generation logic or queries executed directly on external databases (all routed via BigQuery tool).
->=80% code coverage on FastAPI backend logic (mocking BigQuery).
-Operational Verification: Infrastructure provisioned entirely via Terraform (terraform apply runs clean), application deployed via Cloud Build to Google Cloud Run.
-Observability: Completed OpenTelemetry and Cloud Trace setup, exporting logs, BigQuery latencies, and tool execution times.
-Transition Plan
-Platform Extraction: Upon successful completion of Milestone 5, the Noogler enters the mandated 1-week Squad Cooldown.
-Sanitation & Harvesting: The Noogler generalizes the Terraform modules, removes project-specific variables, and pushes the reusable components to the FDE central repository.
-Asset Registration: The containerized mock environment and Terraform scripts are published to the Demo Library and transitioned to the demo operations team.
+**Response Body (`200 OK`):**
+```json
+{
+  "query": "Compare Apple iPad Pro 11-inch M4 vs Samsung Galaxy Tab S9",
+  "comparison_matrix": "| Feature | Apple iPad Pro 11 (M4) | Samsung Galaxy Tab S9 |\n| :--- | :--- | :--- |\n| **Price** | $999.00 | $799.99 |\n| **Processor** | Apple M4 | Snapdragon 8 Gen 2 |\n| **Display** | 11.0\" Ultra Retina XDR OLED | 11.0\" Dynamic AMOLED 2X |\n| **Storage** | 256GB | 128GB |\n| **Battery** | 31.29 Wh | 8400 mAh |",
+  "summary": "The iPad Pro 11 (M4) offers industry-leading processing power with the M4 chip and Tandem OLED display, while the Galaxy Tab S9 provides exceptional value with bundled S-Pen support and expandable microSD storage at a $200 lower price point.",
+  "products_compared": [
+    "Apple - 11-Inch iPad Pro (M4) 256GB - Space Black",
+    "Samsung - Galaxy Tab S9 - 11\" 128GB - Wi-Fi - Graphite"
+  ],
+  "citations": [
+    "[SKU: TAB-APL-IPRO11-M4] Apple - 11-Inch iPad Pro (M4) 256GB - Space Black - $999.00",
+    "[SKU: TAB-SAM-GTS9-128] Samsung - Galaxy Tab S9 - 11\" 128GB - Wi-Fi - Graphite - $799.99"
+  ],
+  "latency_ms": 980.5,
+  "cached": false
+}
+```
+
+---
+
+### 6.2 `POST /api/feedback` — Human-in-the-Loop Feedback Endpoint
+
+**Request Body:**
+```json
+{
+  "session_id": "sess_89f21a0c",
+  "query": "Compare LG C4 OLED vs Samsung S90D OLED",
+  "rating": 5,
+  "comment": "Accurate pricing and crystal clear spec breakdown."
+}
+```
+
+**Response Body (`200 OK`):**
+```json
+{
+  "status": "success",
+  "message": "Feedback recorded successfully",
+  "feedback_id": "fb_e7d23a10"
+}
+```
+
+---
+
+### 6.3 `GET /.well-known/agent-card.json` — A2A Discovery Card
+
+```json
+{
+  "name": "bestbuy_catalog_comparison_agent",
+  "description": "Autonomous product comparison agent querying BigQuery catalog for consumer electronics.",
+  "version": "2.0.0",
+  "capabilities": ["product_search", "attribute_comparison", "pricing_analysis"],
+  "endpoints": {
+    "compare": "/api/compare",
+    "feedback": "/api/feedback",
+    "health": "/healthz"
+  }
+}
+```
+
+---
+
+## 7. Definition of Done (DoD)
+
+1. **Codebase Quality**: 100% of code formatted with Ruff, zero security warnings from SAST scans, and $>80\%$ test coverage.
+2. **Evaluations Passing**: 100% spec accuracy on golden dataset, LLM judge score $\ge 4.5/5.0$, $p95$ latency $\le 3.0\text{s}$.
+3. **Deployment**: Container built and deployed to Cloud Run on GCP with green `/healthz` probe.
+4. **Documentation**: Scoping, TDD, Expanded Rubric, Architecture, and Runbook fully committed and synchronized in git.

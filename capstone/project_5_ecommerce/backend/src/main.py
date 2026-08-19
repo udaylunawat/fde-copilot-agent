@@ -222,12 +222,17 @@ def compare_products(request: ChatRequest):
                 model=settings.gemini_model
             )
 
-        # Extract search terms from query
-        keywords = []
-        for term in ["ipad", "galaxy", "macbook", "dell", "xps", "lenovo", "yoga", "iphone", "s24", "sony", "wh-1000", "bose", "quietcomfort", "laptop", "tablet", "phone", "headphone"]:
-            if term in q_lower:
-                keywords.append(term)
+        # Extract search terms from query with specificity weighting
+        specific_terms = [
+            "ipad", "macbook", "xps", "yoga", "zephyrus", "surface",
+            "iphone", "s24", "pixel", "galaxy", "sony", "wh-1000", "bose",
+            "quietcomfort", "airpods", "era 300", "c4", "s90d", "a80l", "ps5", "playstation"
+        ]
+        generic_terms = ["laptop", "tablet", "phone", "headphone", "tv", "oled", "speaker"]
 
+        keywords = [t for t in specific_terms if t in q_lower]
+        if not keywords:
+            keywords = [t for t in generic_terms if t in q_lower]
         if not keywords:
             keywords = [w for w in query_text.split() if len(w) > 3][:3]
 

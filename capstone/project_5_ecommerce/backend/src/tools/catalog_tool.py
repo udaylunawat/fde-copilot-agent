@@ -75,27 +75,37 @@ def _query_local_mock(
     # Clean product search terms
     terms = [p.lower().strip() for p in products if isinstance(p, str) and p.strip()]
 
-    for item in catalog:
-        item_name = item.get("name", "").lower()
-        item_brand = item.get("brand", "").lower()
-        item_sku = str(item.get("sku", "")).lower()
-        item_cat = item.get("category", "").lower()
+    seen_skus = set()
 
-        # Category filter check
-        if category and category.lower() not in item_cat:
-            continue
-
-        # Product keyword match
-        if not terms:
+    if not terms:
+        for item in catalog:
+            item_cat = item.get("category", "").lower()
+            if category and category.lower() not in item_cat:
+                continue
             matches.append(_prune_product_item(item, include_descriptions))
-        else:
-            for term in terms:
+            if len(matches) >= max_results:
+                break
+    else:
+        # Search for each term to ensure balanced multi-product retrieval
+        for term in terms:
+            for item in catalog:
+                sku = item.get("sku", "")
+                if sku in seen_skus:
+                    continue
+                item_name = item.get("name", "").lower()
+                item_brand = item.get("brand", "").lower()
+                item_sku = str(sku).lower()
+                item_cat = item.get("category", "").lower()
+
+                if category and category.lower() not in item_cat:
+                    continue
+
                 if term in item_name or term in item_brand or term in item_sku or term in item_cat:
                     matches.append(_prune_product_item(item, include_descriptions))
+                    seen_skus.add(sku)
                     break
-
-        if len(matches) >= max_results:
-            break
+            if len(matches) >= max_results:
+                break
 
     return matches
 
