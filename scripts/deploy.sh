@@ -32,7 +32,7 @@ log_info "Initiating Deployment for Best Buy Catalog Agent on Project: ${YELLOW}
 
 # 1. Run Automated Test Suite & Coverage Gate (>80%)
 log_info "Step 1/3: Running automated test suite and coverage gate..."
-uv run --with pytest --with pytest-cov --with pydantic --with pydantic-settings --with fastapi --with httpx --with tenacity --with google-cloud-bigquery \
+uv run --default-index https://pypi.org/simple --with pytest --with pytest-cov --with pydantic --with pydantic-settings --with fastapi --with httpx --with tenacity --with google-cloud-bigquery \
     pytest tests/ -v --cov=backend/src --cov-fail-under=80
 log_success "All 27 tests passed with >80% code coverage."
 
