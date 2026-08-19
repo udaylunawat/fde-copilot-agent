@@ -146,11 +146,11 @@ def _execute_bigquery_search(
             brand,
             category,
             price,
-            original_price AS originalPrice,
+            originalPrice,
             rating,
-            review_count AS reviewCount,
-            short_description AS shortDescription,
-            long_description AS longDescription,
+            reviewCount,
+            shortDescription,
+            longDescription,
             specifications
         FROM {full_table}
         {where_sql}
