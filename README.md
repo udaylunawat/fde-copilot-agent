@@ -20,6 +20,8 @@ The **Best Buy Catalog Comparison Agent** is a production-grade, high-precision 
 
 ## 🧭 Documentation & Architecture Artifacts
 
+* 🏆 **[Expanded Enterprise Rubric](docs/EXPANDED_RUBRIC.md)** — 6-Tier Enterprise QA, DevSecOps SAST gates, zero-trust IAM & FinOps token pruning standards.
+* 📜 **[Functional & Technical Specification](docs/SPECIFICATION.md)** — Functional requirements (FR-1 to FR-8) and Non-Functional SLAs (NFR-1 to NFR-7).
 * 🏛️ **[System Architecture & Design](docs/ARCHITECTURE.md)** — C4 diagrams, sequence flows, data contracts & IAM security boundaries.
 * 📊 **[Requirements Traceability Matrix (RTM)](docs/REQUIREMENTS_TRACEABILITY_MATRIX.md)** — 100% bidirectional mapping from CUJs $\to$ Code $\to$ Tests $\to$ Deck.
 * 🛠️ **[GCP Setup & Operations Guide](docs/GCP_SETUP_AND_OPERATIONS_GUIDE.md)** — Step-by-step L300-style lab deployment guide.
