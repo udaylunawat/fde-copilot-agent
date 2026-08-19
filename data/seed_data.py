@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """
-Large-Scale Multi-Source Catalog Ingestion Pipeline.
-Enriches Best Buy Catalog with:
-1. Flagship Curated 2024-2026 Electronics (sample_catalog.json)
-2. GSMArena Open Dataset (11,936 Smartphones & Tablets)
-3. Laptop Specs Dataset (1,303 Comprehensive Laptops)
+Best Buy Catalog Ingestion Pipeline with Dual Modes:
+  1. 'sample' (Default): Ingests the 20 curated flagship consumer electronics items from sample_catalog.json.
+  2. 'full' / '12920': Ingests the full 12,920+ multi-source dataset (Flagships + GSMArena + Laptops).
 
-Total Catalog Size: 13,250+ products loaded into Google BigQuery catalog.products.
+Usage:
+  python3 data/seed_data.py                   # Ingests default 20 products
+  python3 data/seed_data.py --mode sample     # Ingests default 20 products
+  python3 data/seed_data.py --mode full       # Ingests full 12,920+ products
+  python3 data/seed_data.py --full            # Ingests full 12,920+ products
+  INGESTION_MODE=full python3 data/seed_data.py
 """
 import os
 import io
 import csv
+import sys
 import json
 import re
 import hashlib
+import argparse
 import urllib.request
 import subprocess
 from datetime import datetime, timezone
@@ -60,37 +65,46 @@ def parse_gsm_price(val: str, model: str) -> float:
             pass
     return 399.99
 
-def fetch_and_transform_data() -> list[dict]:
+def load_sample_flagships(catalog_path: str) -> list[dict]:
+    """Loads the 20 curated flagship products from sample_catalog.json."""
+    if not os.path.exists(catalog_path):
+        print(f"⚠️ [Error] Sample catalog file not found: {catalog_path}")
+        return []
+    with open(catalog_path, "r", encoding="utf-8") as f:
+        flagships = json.load(f)
+    
+    products = []
+    for p in flagships:
+        products.append({
+            "sku": p["sku"],
+            "name": p["name"],
+            "brand": p["brand"],
+            "category": p["category"],
+            "price": float(p["price"]),
+            "originalPrice": float(p["originalPrice"]) if p.get("originalPrice") is not None else float(p["price"]),
+            "rating": float(p.get("rating", 4.8)),
+            "reviewCount": int(p.get("reviewCount", 500)),
+            "shortDescription": p.get("shortDescription", ""),
+            "longDescription": p.get("longDescription", ""),
+            "specifications": json.dumps(p.get("specifications", {})),
+            "updated_at": p.get("updated_at", datetime.now(timezone.utc).isoformat())
+        })
+    print(f"📦 [Mode: sample] Loaded {len(products)} curated flagship electronics items.")
+    return products
+
+def fetch_and_transform_full_data(catalog_path: str) -> list[dict]:
+    """Loads flagships + GSMArena (11.9k) + Laptops (1.3k) into a 12,920+ item catalog."""
     all_products = []
     seen_skus = set()
-    current_dir = os.path.dirname(os.path.abspath(__file__))
 
-    # 1. Ingest Curated Flagships (2024-2026 Core Benchmark items)
-    catalog_path = os.path.join(current_dir, "sample_catalog.json")
-    if os.path.exists(catalog_path):
-        with open(catalog_path, "r", encoding="utf-8") as f:
-            flagships = json.load(f)
-        for p in flagships:
-            sku = p["sku"]
-            seen_skus.add(sku)
-            all_products.append({
-                "sku": sku,
-                "name": p["name"],
-                "brand": p["brand"],
-                "category": p["category"],
-                "price": float(p["price"]),
-                "originalPrice": float(p["originalPrice"]) if p.get("originalPrice") is not None else float(p["price"]),
-                "rating": float(p.get("rating", 4.8)),
-                "reviewCount": int(p.get("reviewCount", 500)),
-                "shortDescription": p.get("shortDescription", ""),
-                "longDescription": p.get("longDescription", ""),
-                "specifications": json.dumps(p.get("specifications", {})),
-                "updated_at": datetime.now(timezone.utc).isoformat()
-            })
-        print(f"📦 [Source 1] Loaded {len(flagships)} flagship products.")
+    # 1. Ingest Curated Flagships
+    flagships = load_sample_flagships(catalog_path)
+    for p in flagships:
+        seen_skus.add(p["sku"])
+        all_products.append(p)
 
     # 2. Fetch & Ingest GSMArena Open Dataset (Smartphones & Tablets)
-    print(f"🌐 [Source 2] Fetching GSMArena dataset from {GSMARENA_URL}...")
+    print(f"🌐 [Full Ingestion] Fetching GSMArena dataset from {GSMARENA_URL}...")
     try:
         req = urllib.request.Request(GSMARENA_URL, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=30) as resp:
@@ -144,12 +158,12 @@ def fetch_and_transform_data() -> list[dict]:
             })
             gsm_count += 1
 
-        print(f"📱 [Source 2] Ingested {gsm_count} mobile devices from GSMArena.")
+        print(f"📱 [Full Ingestion] Ingested {gsm_count} mobile devices from GSMArena.")
     except Exception as e:
-        print(f"⚠️ [Source 2 Warning] Failed to fetch GSMArena dataset: {e}")
+        print(f"⚠️ [Warning] Failed to fetch GSMArena dataset: {e}")
 
     # 3. Fetch & Ingest Laptop Specs Dataset (1,303 Laptops)
-    print(f"🌐 [Source 3] Fetching Laptop Specs dataset from {LAPTOP_URL}...")
+    print(f"🌐 [Full Ingestion] Fetching Laptop Specs dataset from {LAPTOP_URL}...")
     try:
         req_lap = urllib.request.Request(LAPTOP_URL, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req_lap, timeout=30) as resp:
@@ -210,25 +224,39 @@ def fetch_and_transform_data() -> list[dict]:
             })
             lap_count += 1
 
-        print(f"💻 [Source 3] Ingested {lap_count} laptops from open dataset.")
+        print(f"💻 [Full Ingestion] Ingested {lap_count} laptops from open dataset.")
     except Exception as e:
-        print(f"⚠️ [Source 3 Warning] Failed to fetch Laptop dataset: {e}")
+        print(f"⚠️ [Warning] Failed to fetch Laptop dataset: {e}")
 
     return all_products
 
-def generate_jsonl_and_load():
+def generate_jsonl_and_load(mode: str = "sample"):
     current_dir = os.path.dirname(os.path.abspath(__file__))
+    catalog_path = os.path.join(current_dir, "sample_catalog.json")
     schema_path = os.path.join(current_dir, "schema.json")
     jsonl_path = os.path.join(current_dir, "products.jsonl")
 
-    products = fetch_and_transform_data()
+    is_full_mode = mode.lower() in ["full", "12920", "all", "true"]
 
-    print(f"💾 Writing {len(products)} enriched products to {jsonl_path}...")
+    print(f"==================================================================")
+    print(f"📦 Best Buy Catalog Ingestion Pipeline")
+    print(f"🔹 Target Project:  {PROJECT_ID}")
+    print(f"🔹 Target Table:    {PROJECT_ID}.{DATASET_ID}.{TABLE_ID}")
+    print(f"🔹 Selected Mode:   {'FULL (12,920+ Multi-Source Products)' if is_full_mode else 'SAMPLE (Default: 20 Flagship Electronics)'}")
+    print(f"==================================================================")
+
+    if is_full_mode:
+        products = fetch_and_transform_full_data(catalog_path)
+    else:
+        products = load_sample_flagships(catalog_path)
+
+    print(f"💾 Writing {len(products)} products to {jsonl_path}...")
     with open(jsonl_path, "w", encoding="utf-8") as out:
         for p in products:
             out.write(json.dumps(p) + "\n")
 
-    print(f"✅ Generated {len(products)} products in JSONL format ({os.path.getsize(jsonl_path) / (1024*1024):.2f} MB).")
+    file_size_mb = os.path.getsize(jsonl_path) / (1024 * 1024)
+    print(f"✅ Generated {jsonl_path} ({len(products)} records, {file_size_mb:.2f} MB).")
 
     # Load to BigQuery
     full_table = f"{PROJECT_ID}:{DATASET_ID}.{TABLE_ID}"
@@ -249,9 +277,32 @@ def generate_jsonl_and_load():
     ]
     res = subprocess.run(cmd)
     if res.returncode == 0:
-        print(f"🎉 Successfully loaded {len(products)} enriched products into BigQuery ({full_table})!")
+        print(f"🎉 Successfully loaded {len(products)} products into BigQuery ({full_table}) in mode '{mode}'!")
     else:
-        print(f"⚠️ bq load failed with return code {res.returncode}")
+        print(f"⚠️ bq load exited with return code {res.returncode}")
+
+def main():
+    parser = argparse.ArgumentParser(description="Best Buy Catalog Data Ingestion Pipeline")
+    parser.add_argument(
+        "--mode",
+        choices=["sample", "full", "12920"],
+        default=os.getenv("INGESTION_MODE", "sample"),
+        help="Data ingestion mode: 'sample' (default, 20 flagship items) or 'full'/'12920' (12,920+ multi-source items)"
+    )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="Shortcut flag for --mode full"
+    )
+    parser.add_argument(
+        "--sample",
+        action="store_true",
+        help="Shortcut flag for --mode sample"
+    )
+    args = parser.parse_args()
+
+    mode = "full" if args.full else ("sample" if args.sample else args.mode)
+    generate_jsonl_and_load(mode=mode)
 
 if __name__ == "__main__":
-    generate_jsonl_and_load()
+    main()

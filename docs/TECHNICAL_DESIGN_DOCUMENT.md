@@ -141,6 +141,22 @@ To support heterogeneous hardware specs across diverse categories without sparse
 }
 ```
 
+### 3.3 Ingestion Pipeline & Dual Modes (`data/seed_data.py`)
+
+The ingestion pipeline provides two selectable modes to balance instant local development with full enterprise scale:
+* 🔹 **Mode 1 (`sample`, Default)**: Ingests the **20 curated flagship consumer electronics products** across 8 categories (`sample_catalog.json`) in $< 1\text{s}$.
+* 🔹 **Mode 2 (`full` / `12920`)**: Ingests **12,920+ multi-source products** combining curated flagships, GSMArena mobile specifications (11,931 devices), and comprehensive laptop databases (972 laptops) in $\sim 3\text{s}$.
+
+```bash
+# Ingest default sample (20 flagship items)
+python3 data/seed_data.py --mode sample
+
+# Ingest full scale (12,920+ items)
+python3 data/seed_data.py --mode full
+# or alias
+python3 data/seed_data.py --full
+```
+
 ---
 
 ## 4. Component Details & Agent Reasoning Logic

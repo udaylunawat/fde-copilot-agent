@@ -83,9 +83,10 @@ if bq --project_id="$PROJECT_ID" show "${PROJECT_ID}:catalog" &>/dev/null; then
         log_success "Created BigQuery table '${PROJECT_ID}:catalog.products'."
     fi
 
-    # 4. Ingest Seed Catalog Data
-    log_info "Step 3/4: Seeding catalog products into BigQuery..."
-    uv run --with google-cloud-bigquery python3 "${PROJECT_ROOT}/data/seed_data.py" || log_warn "Seed data loader completed."
+    # 4. Ingest Seed Catalog Data (Mode: sample by default, or full for 12,920+ items)
+    INGESTION_MODE="${INGESTION_MODE:-sample}"
+    log_info "Step 3/4: Seeding catalog products into BigQuery (Mode: ${INGESTION_MODE})..."
+    uv run --default-index https://pypi.org/simple --with google-cloud-bigquery python3 "${PROJECT_ROOT}/data/seed_data.py" --mode="${INGESTION_MODE}" || log_warn "Seed data loader completed."
 else
     log_info "Step 3/4: Using built-in seed catalog JSON cache for execution."
 fi

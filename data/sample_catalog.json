@@ -410,5 +410,75 @@
       "weight": "7.05 lbs (3.2 kg)"
     },
     "updated_at": "2026-08-17T00:00:00Z"
+  },
+  {
+    "sku": "GAM-MSF-XBX1TB-BLK",
+    "name": "Microsoft Xbox Series X 1TB Console (4K 120FPS Gaming) - Black",
+    "brand": "Microsoft",
+    "category": "Gaming",
+    "price": 499.99,
+    "originalPrice": 499.99,
+    "rating": 4.8,
+    "reviewCount": 7600,
+    "shortDescription": "Fastest, most powerful Xbox ever with 12 teraflops of raw graphic processing power and 1TB Custom NVMe SSD.",
+    "longDescription": "Experience 12 teraflops of raw processing power with Xbox Velocity Architecture, hardware-accelerated DirectX ray tracing, true 4K gaming up to 120 FPS, and Quick Resume across multiple titles.",
+    "specifications": {
+      "processor": "Custom AMD Zen 2 (8-Core up to 3.8 GHz)",
+      "graphics": "Custom AMD RDNA 2 GPU (12 TFLOPS, 52 CUs at 1.825 GHz)",
+      "ram": "16GB GDDR6 with 320-bit bus",
+      "storage": "1TB Custom PCIe Gen 4 NVMe SSD (Expandable via Seagate Expansion Card)",
+      "video_output": "HDMI 2.1 (4K 120Hz, 8K HDR, AMD FreeSync)",
+      "audio": "Dolby Atmos, DTS:X, Windows Sonic",
+      "ports": "3x USB 3.1 Gen 1, 1x HDMI 2.1, Storage Expansion Slot, Gigabit Ethernet",
+      "weight": "9.8 lbs (4.45 kg)"
+    },
+    "updated_at": "2026-08-17T00:00:00Z"
+  },
+  {
+    "sku": "WAT-APL-WULT2-49TI",
+    "name": "Apple Watch Ultra 2 (GPS + Cellular 49mm, Titanium Case with Ocean Band) - Natural",
+    "brand": "Apple",
+    "category": "Smartwatches",
+    "price": 799.00,
+    "originalPrice": 799.00,
+    "rating": 4.9,
+    "reviewCount": 3100,
+    "shortDescription": "Rugged and capable 49mm titanium smartwatch with S9 SiP, 3000 nits display, and dual-frequency GPS.",
+    "longDescription": "Built for endurance, outdoor exploration, and water sports. Features a lightweight 49mm aerospace-grade titanium case, extra-long battery life, brightest Apple display ever at 3000 nits, and double tap gesture.",
+    "specifications": {
+      "display": "49mm Always-On Retina LTPO OLED (410x502, 3000 nits peak, Sapphire Crystal)",
+      "processor": "Apple S9 SiP with 64-bit dual-core processor and 4-core Neural Engine",
+      "storage": "64GB Internal Storage",
+      "battery_life": "Up to 36 hours normal use (Up to 72 hours in Low Power Mode)",
+      "water_resistance": "100m water resistant (EN13319 dive certified up to 40m)",
+      "sensors": "ECG, Blood Oxygen, Temperature sensing, Depth gauge, Water temp sensor, Dual-frequency GPS",
+      "connectivity": "LTE and UMTS, Wi-Fi 4, Bluetooth 5.3, Second-gen Ultra Wideband (UWB)",
+      "weight": "61.4 g (case only)"
+    },
+    "updated_at": "2026-08-17T00:00:00Z"
+  },
+  {
+    "sku": "MON-SAM-G9OLED-49",
+    "name": "Samsung Odyssey OLED G9 49-inch Dual QHD 240Hz 0.03ms Curved Gaming Monitor",
+    "brand": "Samsung",
+    "category": "Monitors",
+    "price": 1199.99,
+    "originalPrice": 1799.99,
+    "rating": 4.7,
+    "reviewCount": 1850,
+    "shortDescription": "49-inch curved OLED gaming monitor with 32:9 Dual QHD resolution, 240Hz refresh rate, and 0.03ms response time.",
+    "longDescription": "The Odyssey OLED G9 brings gaming to life with vivid QD-OLED colors, Neo Quantum Processor Pro, DisplayHDR True Black 400, 1800R curvature, and ultra-fast 240Hz refresh rate with 0.03ms response time.",
+    "specifications": {
+      "screen_size": "49-inch Curved (1800R curvature, 32:9 Super Ultra-Wide)",
+      "panel_type": "QD-OLED (Quantum Dot OLED)",
+      "resolution": "Dual QHD (5120 x 1440)",
+      "refresh_rate": "240Hz with AMD FreeSync Premium Pro",
+      "response_time": "0.03ms (GtG)",
+      "brightness": "250 cd/m2 (Peak DisplayHDR True Black 400)",
+      "ports": "1x DisplayPort 1.4, 1x HDMI 2.1, 1x Micro HDMI 2.1, 2x USB Hub",
+      "audio": "5W x 2 Channel Built-in Speakers",
+      "weight": "28.4 lbs with stand (12.9 kg)"
+    },
+    "updated_at": "2026-08-17T00:00:00Z"
   }
 ]

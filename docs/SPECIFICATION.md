@@ -83,7 +83,9 @@ journey
 ## 5. Scope Boundaries
 
 ### ✅ In-Scope:
-* Curated static catalog of 20 flagship consumer electronics products loaded into Google BigQuery `catalog.products`.
+* **Dual Ingestion Modes Supported in BigQuery (`catalog.products`)**:
+  * 🔹 **Mode 1 (`sample`, Default)**: Curated static catalog of **20 flagship consumer electronics products** spanning 8 categories (Smartphones, Tablets, Laptops, 4K TVs, Audio, Gaming Consoles, Smartwatches, Monitors).
+  * 🔹 **Mode 2 (`full` / `12920`)**: Scaled multi-source catalog of **12,920+ consumer electronics items** combining curated flagships, GSMArena mobile datasets (11,931 devices), and comprehensive laptop databases (972 laptops).
 * FastAPI asynchronous backend service containerized via Docker on Google Cloud Run.
 * Interactive responsive Web UI with live comparison rendering and feedback widgets.
 * Dual-layer continuous evaluation suite (Heuristic Spec Accuracy Gate + Live LLM-as-a-Judge).
