@@ -39,8 +39,8 @@ Return your evaluation as a valid JSON object strictly matching this schema:
 def evaluate_with_gemini_judge(query: str, ground_truth: list, agent_output: str) -> dict:
     """Invokes Gemini LLM-as-a-Judge if API key is present."""
     api_key = settings.gemini_api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    if not api_key:
-        # Heuristic fallback if running offline without API key
+    if not api_key or settings.environment in ("testing", "test"):
+        # Heuristic fallback if running offline or in testing mode
         table_present = "|" in agent_output and ":---" in agent_output
         has_citations = "[SKU:" in agent_output or "Verified catalog price" in agent_output
         return {

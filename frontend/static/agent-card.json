@@ -1,0 +1,37 @@
+{
+  "name": "bestbuy-catalog-agent",
+  "version": "1.0.0",
+  "description": "High-precision Best Buy Consumer Electronics Catalog Comparison Agent grounded in Google BigQuery with 12,920+ product specifications.",
+  "protocol": "a2a/v1",
+  "endpoints": {
+    "compare": "/api/compare",
+    "versus": "/api/versus/compare",
+    "suggestions": "/api/suggestions",
+    "products": "/api/products",
+    "feedback": "/api/feedback",
+    "telemetry": "/api/telemetry"
+  },
+  "capabilities": [
+    "consumer-electronics-comparison",
+    "hardware-spec-extraction",
+    "bigquery-grounded-search",
+    "side-by-side-matrix-synthesis",
+    "versus-multi-attribute-scoring"
+  ],
+  "supported_categories": [
+    "Smartphones",
+    "Tablets",
+    "Laptops",
+    "Televisions",
+    "Headphones",
+    "Gaming",
+    "Smartwatches",
+    "Monitors"
+  ],
+  "authentication": {
+    "type": "google_iam_oauth2",
+    "scopes": [
+      "https://www.googleapis.com/auth/cloud-platform"
+    ]
+  }
+}

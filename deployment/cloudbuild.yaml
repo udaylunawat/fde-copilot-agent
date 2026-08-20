@@ -12,7 +12,18 @@ steps:
         echo "=== Running Pytest Suite with Coverage Enforcement ==="
         pytest tests/ -v --cov=backend/src --cov-report=term-missing --cov-fail-under=80
 
-  # 2. Build backend container image
+  # 2. Automated Quality Flywheel & Zero-Hallucination Eval Gate
+  - name: 'python:3.11-slim'
+    id: 'eval-flywheel-gate'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        pip install -r backend/requirements.txt pytest pytest-cov
+        echo "=== Running Tier 4 Heuristic Accuracy & LLM-as-a-Judge Evaluation Gate ==="
+        pytest tests/evals/test_eval_accuracy.py tests/evals/test_llm_judge_eval.py -v
+
+  # 3. Build backend container image
   - name: 'gcr.io/cloud-builders/docker'
     id: 'build-container'
     args:
@@ -22,10 +33,10 @@ steps:
       - '-t'
       - 'us-central1-docker.pkg.dev/$PROJECT_ID/catalog-repo/agent-image:latest'
       - '-f'
-      - 'backend/Dockerfile'
+      - 'Dockerfile'
       - '.'
 
-  # 3. Push container image to Artifact Registry
+  # 4. Push container image to Artifact Registry
   - name: 'gcr.io/cloud-builders/docker'
     id: 'push-container'
     args:
@@ -33,7 +44,7 @@ steps:
       - '--all-tags'
       - 'us-central1-docker.pkg.dev/$PROJECT_ID/catalog-repo/agent-image'
 
-  # 4. Terraform Apply to provision BigQuery, Cloud Run, and IAM
+  # 5. Terraform Apply to provision BigQuery, Cloud Run, and IAM
   - name: 'hashicorp/terraform:1.7.0'
     id: 'terraform-apply'
     entrypoint: 'sh'

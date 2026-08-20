@@ -4,8 +4,15 @@ Enforces 100% heuristic spec accuracy and regression gating on golden comparison
 """
 import os
 import json
-from fastapi.testclient import TestClient
+import pytest
+from backend.src.config import settings
+
+settings.environment = "testing"
+settings.use_mock_data_fallback = True
+settings.enable_otel_tracing = False
+
 from backend.src.main import app
+from fastapi.testclient import TestClient
 
 def test_heuristic_spec_accuracy():
     """

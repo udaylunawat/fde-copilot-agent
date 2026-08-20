@@ -61,8 +61,11 @@ journey
 | **FR-4** | **Structured Markdown Comparison Matrix** | Formats comparison output as a clean, standardized Markdown table with feature rows and product columns. | Table contains columns for each product, rows for price and key specs, and value-for-money analysis. |
 | **FR-5** | **Verified SKU Citations** | Every compared product includes an inline citation containing its official SKU ID and exact BigQuery price. | Output contains `[SKU: <ID>] <Name> - $<Price>`. |
 | **FR-6** | **Pre-Execution Scope Lock** | Refuses out-of-domain requests (medical advice, code injection, political, non-retail) before invoking LLM or SQL tools. | Rejects out-of-scope prompts with deterministic refusal message in $< 10\text{ms}$. |
-| **FR-7** | **Human-in-the-Loop Feedback API** | Exposes `POST /api/feedback` endpoint to capture user ratings (1-5), comments, and session IDs. | Feedback persisted in memory/telemetry for continuous quality evaluation. |
+| **FR-7** | **Human-in-the-Loop Feedback API** | Exposes `POST /api/feedback` endpoint to capture user ratings (1-5), comments, and session IDs. | Feedback persisted in memory and streamed to BigQuery telemetry. |
 | **FR-8** | **A2A Agent Card Standard** | Publishes `GET /.well-known/agent-card.json` conforming to Google ADK and Gemini Enterprise standards. | Returns valid JSON schema defining agent capabilities, inputs, outputs, and auth requirements. |
+| **FR-9** | **Versus Multi-Attribute Matchup Engine** | Computes 0–100 index scores, comparative radar charts, and category winner badges. | Provides rich side-by-side hero cards, category breakdown, and The Ruling verdict. |
+| **FR-10** | **BigQuery Telemetry Persistence** | Persists execution events, latencies, cache hit flags, and feedback to `catalog.telemetry_logs`. | Partitioned daily table tracking user queries and quality metrics in BigQuery. |
+| **FR-11** | **GEAP Agent Registry Integration** | Integrates with `agents-cli` for Agent Platform CLI evaluations and Gemini Enterprise registration. | Publishes to Google Agent Registry via `publish_gemini_enterprise.sh`. |
 
 ---
 

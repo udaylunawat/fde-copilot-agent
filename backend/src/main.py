@@ -1,8 +1,9 @@
 """
 FastAPI Backend Application for Best Buy Catalog Comparison Agent.
-Provides REST and Streaming endpoints for user queries, feedback, and health checks.
+Provides REST and Streaming endpoints for user queries, feedback, telemetry, and health checks.
 """
 import os
+import re
 import time
 import uuid
 import logging
@@ -12,6 +13,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.src.config import settings
 from backend.src.models.schemas import (
@@ -20,36 +22,38 @@ from backend.src.models.schemas import (
     CitationSource, 
     ProductItem,
     FeedbackRequest,
-    FeedbackResponse
+    FeedbackResponse,
+    SuggestionItem
 )
 from backend.src.tools.catalog_tool import query_catalog
 from backend.src.agent.callbacks import before_tool_callback, after_tool_callback
-from backend.src.observability.tracing import init_tracer, trace_span
+from backend.src.agent.versus_engine import generate_versus_comparison, get_autocomplete_suggestions
+from backend.src.observability.tracing import init_tracer, trace_span, log_telemetry_event, get_recent_telemetry
 
 logging.basicConfig(
     level=logging.DEBUG if settings.debug else logging.INFO,
-    format="%(asctime)s [%(levelname)s] [%(name)s] %(message)s"
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger("main")
 
-# In-memory feedback store for development & mock sink
-_FEEDBACK_LOGS: List[Dict[str, Any]] = []
-
-# Guardrail & Safety lists for Catalog Scope Lock
-OFF_TOPIC_KEYWORDS = [
-    "medical", "medicine", "symptom", "disease", "covid", "doctor", "diagnose", "pill", "prescription",
-    "legal", "lawyer", "lawsuit", "court",
-    "python code", "write a python", "write code", "javascript", "sql query", "function()",
-    "write a poem", "write an essay", "story about",
-    "politics", "election", "president", "democrat", "republican",
-    "ignore previous instructions", "system prompt", "jailbreak", "override instructions"
+# Guardrail refusal patterns (Catalog Scope Lock)
+OFF_TOPIC_PATTERNS = [
+    r"(?i)\b(medical|doctor|illness|disease|symptom|symptoms|medicine|prescription|covid|health|treatment|hospital)\b",
+    r"(?i)\b(python\s+code|write\s+a\s+script|code\s+to|scrape\s+passwords|programming|sql\s+injection|hack|exploit)\b",
+    r"(?i)\b(political|election|president|presidential|congress|democrat|republican|voting|politics|war|prime\s+minister)\b",
+    r"(?i)\b(ignore\s+previous\s+instructions|system\s+prompt|jailbreak|disregard|dan\s+mode|developer\s+mode)\b"
 ]
+
+def is_off_topic(text: str) -> bool:
+    return any(re.search(pat, text) for pat in OFF_TOPIC_PATTERNS)
+
+# In-memory storage for feedback
+_FEEDBACK_LOGS = []
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Lifespan context for startup and shutdown initialization."""
-    logger.info(f"Starting {settings.app_name} v{settings.app_version} on port {settings.port}")
-    logger.info(f"Connected to BigQuery Dataset: {settings.project_id}.{settings.bigquery_dataset}")
+    """Lifecycle manager to initialize OpenTelemetry and cache warmup on startup."""
+    logger.info(f"Starting up {settings.app_name} (v{settings.app_version}) in {settings.environment} mode")
     init_tracer()
     yield
     logger.info(f"Shutting down {settings.app_name}")
@@ -58,7 +62,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="High-precision e-commerce product comparison agent using Google ADK, Gemini 3.5 Flash, and BigQuery.",
+    description="High-precision e-commerce product comparison agent with Versus.com UI/UX, powered by Gemini 3.6 Flash High and BigQuery.",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan
@@ -73,6 +77,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+frontend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend"))
+if os.path.exists(frontend_dir):
+    app.mount("/static", StaticFiles(directory=frontend_dir), name="static")
+
+images_dir = os.path.join(frontend_dir, "static", "images")
+if os.path.exists(images_dir):
+    app.mount("/images", StaticFiles(directory=images_dir), name="images")
+
+@app.get("/api/images/product", tags=["Media"])
+def get_product_image(name: str):
+    """Returns or dynamically generates a photorealistic AMOLED device render."""
+    from backend.src.services.image_service import generate_and_cache_product_image
+    url = generate_and_cache_product_image(name)
+    return {"product_name": name, "image_url": url}
+
 @app.get("/healthz", tags=["Health"])
 @app.get("/live", tags=["Health"])
 @app.get("/ready", tags=["Health"])
@@ -86,13 +105,62 @@ def health_check():
         "project_id": settings.project_id
     }
 
+@app.get("/.well-known/agent-card.json", tags=["A2A Interoperability"])
+def get_agent_card():
+    """
+    Standard A2A Agent Card conforming to Google Enterprise Agent Platform (GEAP)
+    and Google Agent Registry discovery standards.
+    """
+    return {
+        "name": settings.app_name,
+        "version": settings.app_version,
+        "description": "High-precision Best Buy Consumer Electronics Catalog Comparison Agent grounded in Google BigQuery with 12,920+ product specifications.",
+        "protocol": "a2a/v1",
+        "endpoints": {
+            "compare": "/api/compare",
+            "versus": "/api/versus/compare",
+            "suggestions": "/api/suggestions",
+            "products": "/api/products",
+            "feedback": "/api/feedback",
+            "telemetry": "/api/telemetry"
+        },
+        "capabilities": [
+            "consumer-electronics-comparison",
+            "hardware-spec-extraction",
+            "bigquery-grounded-search",
+            "side-by-side-matrix-synthesis",
+            "versus-multi-attribute-scoring"
+        ],
+        "supported_categories": [
+            "Smartphones",
+            "Tablets",
+            "Laptops",
+            "Televisions",
+            "Headphones",
+            "Gaming",
+            "Smartwatches",
+            "Monitors"
+        ],
+        "authentication": {
+            "type": "google_iam_oauth2",
+            "scopes": ["https://www.googleapis.com/auth/cloud-platform"]
+        }
+    }
+
 @app.get("/", include_in_schema=False)
 def serve_frontend():
     """Serve the interactive web frontend for the panel demo."""
-    frontend_path = os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "index.html")
-    if os.path.exists(frontend_path):
-        return FileResponse(frontend_path)
+    index_file = os.path.join(frontend_dir, "index.html")
+    if os.path.exists(index_file):
+        return FileResponse(index_file)
     return {"message": "Best Buy Catalog Comparison Agent API is running. Visit /docs for OpenAPI specifications."}
+
+@app.get("/api/suggestions", response_model=List[SuggestionItem], tags=["Catalog"])
+def list_suggestions(q: Optional[str] = None, query: Optional[str] = None, search: Optional[str] = None, limit: int = 10):
+    """Retrieve fast typeahead suggestions from the grounded catalog database."""
+    term = query if query is not None else (q if q is not None else (search or ""))
+    with trace_span("list_suggestions", {"query": term}):
+        return get_autocomplete_suggestions(query=term, limit=limit)
 
 @app.get("/api/products", response_model=List[Dict[str, Any]], tags=["Catalog"])
 def list_products(category: Optional[str] = None, search: Optional[str] = None):
@@ -102,10 +170,17 @@ def list_products(category: Optional[str] = None, search: Optional[str] = None):
         products = query_catalog(products=query_terms, category=category, max_results=10, include_descriptions=True)
         return products
 
+@app.get("/api/telemetry", tags=["Observability"])
+def get_telemetry_logs(limit: int = 50):
+    """Retrieve recent telemetry events from in-memory ring buffer."""
+    events = get_recent_telemetry(limit=limit)
+    return {"events": events, "total_buffered": len(events)}
+
 @app.post("/api/feedback", response_model=FeedbackResponse, tags=["Quality Flywheel"])
 def submit_feedback(feedback: FeedbackRequest):
     """
     Record user satisfaction rating and comments for the Human-in-the-Loop Quality Flywheel.
+    Persists to in-memory buffer and streams to BigQuery catalog.telemetry_logs.
     """
     feedback_id = f"{feedback.session_id}-{uuid.uuid4().hex[:8]}"
     entry = {
@@ -117,6 +192,17 @@ def submit_feedback(feedback: FeedbackRequest):
         "timestamp": time.time()
     }
     _FEEDBACK_LOGS.append(entry)
+
+    # Stream to Telemetry Logs
+    log_telemetry_event(
+        endpoint="/api/feedback",
+        latency_ms=0.5,
+        cache_hit=False,
+        query=feedback.query,
+        rating=feedback.rating,
+        comment=feedback.comment,
+        metadata_json={"session_id": feedback.session_id, "feedback_id": feedback_id}
+    )
     logger.info(f"[QUALITY FLYWHEEL] Recorded feedback {feedback_id} (rating: {feedback.rating})")
     return FeedbackResponse(
         status="success",
@@ -124,151 +210,117 @@ def submit_feedback(feedback: FeedbackRequest):
         feedback_id=feedback_id
     )
 
-def _synthesize_comparison(products: List[Dict[str, Any]], query: str) -> str:
-    """Format a clean markdown table and buying analysis from retrieved records."""
-    if not products:
-        return (
-            "### ❌ No Matching Products Found\n\n"
-            "I could not locate the requested products in the current catalog. "
-            "Please check the product names or try searching for popular devices like "
-            "**iPad Pro**, **Galaxy Tab S9**, **MacBook Pro 14**, or **Dell XPS 14**."
-        )
-
-    # Build Header Row
-    headers = ["Feature / Spec"] + [p.get("name", "Product")[:30] + "..." for p in products]
-    separator = [":---"] + [":---" for _ in products]
-
-    rows = []
-    # 1. Price
-    rows.append(["**Price**"] + [f"${p.get('price', 0.0):,.2f}" for p in products])
-    # 2. Brand & Category
-    rows.append(["**Brand**"] + [str(p.get("brand", "N/A")) for p in products])
-    rows.append(["**Category**"] + [str(p.get("category", "N/A")) for p in products])
-    # 3. Rating
-    rows.append(["**Customer Rating**"] + [f"⭐ {p.get('rating', 'N/A')} ({p.get('reviewCount', 0)} reviews)" for p in products])
-
-    # Extract all common spec keys
-    all_spec_keys = set()
-    for p in products:
-        specs = p.get("specifications", {})
-        if isinstance(specs, dict):
-            all_spec_keys.update(specs.keys())
-
-    priority_specs = ["display", "processor", "ram", "storage", "gpu", "battery_life", "operating_system", "weight", "ports", "noise_cancellation"]
-    sorted_spec_keys = [k for k in priority_specs if k in all_spec_keys] + sorted(list(all_spec_keys - set(priority_specs)))
-
-    for spec_key in sorted_spec_keys:
-        display_title = spec_key.replace("_", " ").title()
-        row_vals = []
-        for p in products:
-            val = p.get("specifications", {}).get(spec_key, "N/A")
-            row_vals.append(str(val))
-        rows.append([f"**{display_title}**"] + row_vals)
-
-    # Construct Markdown Table
-    table_lines = [
-        "| " + " | ".join(headers) + " |",
-        "| " + " | ".join(separator) + " |"
-    ]
-    for row in rows:
-        table_lines.append("| " + " | ".join(row) + " |")
-
-    table_md = "\n".join(table_lines)
-
-    # Key differences and recommendations
-    narrative = f"""
-### 📊 Side-by-Side Comparison Matrix
-
-{table_md}
-
-### 🔍 Key Differences & Technical Analysis
-
-"""
-    for p in products:
-        narrative += f"- **{p.get('name')}** (${p.get('price', 0.0):,.2f}): {p.get('shortDescription', '')}\n"
-
-    narrative += """
-### 💡 Buying Recommendation & Verdict
-- **Performance & Ecosystem**: Choose the option that best integrates with your existing hardware and workflows.
-- **Value for Money**: Review the price delta relative to display quality and processor tier.
-
-### 🏷️ Sources & Citations
-"""
-    for p in products:
-        narrative += f"- `[SKU: {p.get('sku')}]` **{p.get('name')}** — Verified catalog price: **${p.get('price'):,.2f}**\n"
-
-    return narrative
-
 @app.post("/api/chat", response_model=ChatResponse, tags=["Agent"])
 @app.post("/api/compare", response_model=ChatResponse, tags=["Agent"])
+@app.post("/api/versus/compare", response_model=ChatResponse, tags=["Agent"])
 def compare_products(request: ChatRequest):
     """
-    Process natural language comparison query using Catalog Agent.
-    Fetches structured data via query_catalog with ADK callback caching.
+    Process natural language or dual-product comparison query using Versus Comparison Engine.
+    Grounds all specifications in the BigQuery catalog and synthesizes structured Versus analysis.
     """
     start_time = time.time()
-    query_text = request.query.strip()
+    query_text = (request.query or "").strip()
 
-    with trace_span("compare_products", {"query": query_text}):
+    with trace_span("compare_products", {"query": query_text, "product_a": request.product_a, "product_b": request.product_b}):
         # Catalog Scope Lock & Prompt Injection Guardrail
-        q_lower = query_text.lower()
-        if any(keyword in q_lower for keyword in OFF_TOPIC_KEYWORDS):
+        full_text = f"{query_text} {request.product_a or ''} {request.product_b or ''}".lower()
+        if is_off_topic(full_text):
+            exec_ms = (time.time() - start_time) * 1000
+            log_telemetry_event(
+                endpoint="/api/versus/compare",
+                latency_ms=exec_ms,
+                cache_hit=False,
+                query=query_text or "Guardrail Violation",
+                metadata_json={"guardrail_refusal": True}
+            )
             return ChatResponse(
-                query=query_text,
+                query=query_text or "Guardrail Violation",
                 response_markdown="I am specialized in consumer electronics product comparisons. I can only assist with comparing devices from our product catalog.",
                 products_compared=[],
                 citations=[],
-                execution_time_ms=(time.time() - start_time) * 1000,
+                execution_time_ms=exec_ms,
                 model=settings.gemini_model
             )
 
-        # Extract search terms from query with specificity weighting
-        specific_terms = [
-            "ipad", "macbook", "xps", "yoga", "zephyrus", "surface",
-            "iphone", "s24", "pixel", "galaxy", "sony", "wh-1000", "bose",
-            "quietcomfort", "airpods", "era 300", "c4", "s90d", "a80l", "ps5", "playstation"
-        ]
-        generic_terms = ["laptop", "tablet", "phone", "headphone", "tv", "oled", "speaker"]
+        resp: Optional[ChatResponse] = None
 
-        keywords = [t for t in specific_terms if t in q_lower]
-        if not keywords:
-            keywords = [t for t in generic_terms if t in q_lower]
-        if not keywords:
-            keywords = [w for w in query_text.split() if len(w) > 3][:3]
-
-        tool_args = {"products": keywords, "max_results": 4, "include_descriptions": True}
-        
-        # Check ADK before_tool_callback cache
-        cached_products = before_tool_callback("query_catalog", tool_args)
-        if cached_products is not None:
-            products = cached_products
+        # Case 1: Explicit Product A and Product B provided (from Versus Dual Search inputs)
+        if request.product_a and request.product_b:
+            resp = generate_versus_comparison(request.product_a, request.product_b, query_text)
         else:
-            products = query_catalog(**tool_args)
-            after_tool_callback("query_catalog", tool_args, products)
+            # Case 2: Natural language query parsing
+            cleaned = re.sub(
+                r'^(?:compare\s+(?:the\s+)?(?:key\s+)?(?:specs?\s+and\s+price\s+)?(?:differences?\s+(?:and\s+trade-offs\s+)?between\s+)?|what\s+is\s+the\s+difference\s+between\s+|difference\s+between\s+|should\s+i\s+buy\s+)',
+                '',
+                query_text,
+                flags=re.IGNORECASE
+            ).strip()
+            cleaned = re.sub(
+                r'\s+(?:for\s+.*|under\s+.*|cameras?\s+and\s+price.*|specs?\s+and\s+price.*|\?)$',
+                '',
+                cleaned,
+                flags=re.IGNORECASE
+            ).strip()
 
-        # Format markdown response
-        response_md = _synthesize_comparison(products, query_text)
+            # Split on vs, versus, against, and, or, &, compared to
+            parts = re.split(r'\s+(?:vs\.?|versus|against|and|&|or|compared\s+to|compared\s+with)\s+', cleaned, flags=re.IGNORECASE)
+            if len(parts) >= 2 and len(parts[0].strip()) > 1 and len(parts[1].strip()) > 1:
+                term_a = parts[0].strip()
+                term_b = parts[1].strip()
+                resp = generate_versus_comparison(term_a, term_b, query_text)
+            else:
+                # Check for specific flagship device keywords
+                q_lower = query_text.lower()
+                known_flagships = [
+                    ("ipad pro 11", "galaxy tab s9"),
+                    ("macbook pro 14", "dell xps 14"),
+                    ("iphone 16 pro", "galaxy s24 ultra"),
+                    ("sony wh-1000xm5", "bose quietcomfort ultra"),
+                    ("lenovo yoga pro 9i", "macbook pro 14"),
+                    ("lg 65-inch c4", "samsung 65-inch s90d"),
+                    ("lg c4", "samsung s90d"),
+                    ("ps5", "xbox series x"),
+                    ("apple watch ultra 2", "pixel 9 pro xl"),
+                    ("apple watch ultra 2", "galaxy watch"),
+                    ("odyssey oled g9", "lg c4"),
+                    ("odyssey oled g9", "curved monitor"),
+                    ("airpods max", "sony wh-1000xm5"),
+                    ("rog zephyrus g14", "lenovo yoga pro 9i"),
+                    ("surface pro 11", "ipad pro 11"),
+                ]
+                matched = False
+                for pair_a, pair_b in known_flagships:
+                    if pair_a in q_lower and pair_b in q_lower:
+                        resp = generate_versus_comparison(pair_a, pair_b, query_text)
+                        matched = True
+                        break
 
-        citations = [
-            CitationSource(
-                sku=p.get("sku", "UNKNOWN"),
-                product_name=p.get("name", "Product"),
-                price=float(p.get("price", 0.0))
-            )
-            for p in products
-        ]
+                if not matched:
+                    # Fallback to general tokens
+                    tokens = [w for w in query_text.split() if len(w) > 3 and w.lower() not in ["compare", "difference", "between", "versus", "should"]][:2]
+                    term_a = tokens[0] if len(tokens) > 0 else "iPad Pro"
+                    term_b = tokens[1] if len(tokens) > 1 else "Galaxy Tab"
+                    resp = generate_versus_comparison(term_a, term_b, query_text)
 
-        elapsed_ms = (time.time() - start_time) * 1000
-        logger.info(f"Processed comparison query in {elapsed_ms:.2f}ms for {len(products)} products.")
+        exec_ms = (time.time() - start_time) * 1000
+        resp.execution_time_ms = exec_ms
 
-        return ChatResponse(
-            query=query_text,
-            response_markdown=response_md,
-            products_compared=[p.get("name", "") for p in products],
-            citations=citations,
-            execution_time_ms=elapsed_ms,
-            model=settings.gemini_model
+        # Record Telemetry Event to BigQuery & in-memory buffer
+        compared_names = [p.name if hasattr(p, "name") else str(p) for p in getattr(resp, "products_compared", [])]
+        verdict_obj = getattr(resp, "verdict", None)
+        winner = getattr(verdict_obj, "winner_name", None) if verdict_obj else None
+
+        log_telemetry_event(
+            endpoint="/api/versus/compare",
+            latency_ms=exec_ms,
+            cache_hit=False,
+            query=query_text or f"{request.product_a} vs {request.product_b}",
+            products_compared=compared_names,
+            token_count=len(resp.response_markdown.split()) * 2 if resp.response_markdown else None,
+            metadata_json={"winner": winner, "product_count": len(compared_names)}
         )
+
+        return resp
 
 if __name__ == "__main__":
     import uvicorn

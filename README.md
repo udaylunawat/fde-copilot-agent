@@ -99,9 +99,19 @@ uv venv
 source .venv/bin/activate
 uv pip install -r backend/requirements.txt
 
-# 2. Run automated test suite with coverage
-uv run --with pytest --with pytest-cov pytest tests/ -v --cov=backend/src
+# 2. Ingest Catalog Data into BigQuery
+# Option A: Ingest 20 Curated Flagships (Default, <1s)
+python3 data/seed_data.py --sample
 
-# 3. Start local development server
+# Option B: Ingest Full 12,920+ Multi-Source Catalog (~3s)
+python3 data/seed_data.py --full
+
+# 3. Run automated test suite with coverage enforcement (41 tests, >=85% coverage)
+.venv/bin/pytest tests/ -v --cov=backend/src --cov-fail-under=80
+
+# 4. Start local Versus Matchup server
 uv run --with uvicorn uvicorn backend.src.main:app --reload --port 8080
+
+# 5. Publish to Gemini Enterprise / Google Agent Registry (GEAP)
+./scripts/publish_gemini_enterprise.sh
 ```

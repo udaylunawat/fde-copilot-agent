@@ -28,16 +28,17 @@ class Settings(BaseSettings):
     bigquery_table: str = os.getenv("BIGQUERY_TABLE", "products")
     use_mock_data_fallback: bool = os.getenv("USE_MOCK_DATA_FALLBACK", "true").lower() == "true"
 
-    # AI Model Settings - Using Gemini 3.7 Flash
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.7-flash")
-    eval_model: str = os.getenv("EVAL_MODEL", "gemini-3.7-flash")
+    # AI Model Settings - Using Gemini Flash 3.5
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+    eval_model: str = os.getenv("EVAL_MODEL", "gemini-3.5-flash")
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
     use_vertexai: bool = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "false").lower() == "true"
+    enable_google_search_grounding: bool = os.getenv("ENABLE_GOOGLE_SEARCH_GROUNDING", "true").lower() == "true"
     max_output_tokens: int = int(os.getenv("MAX_OUTPUT_TOKENS", "2048"))
     temperature: float = float(os.getenv("TEMPERATURE", "0.2"))
 
     # Observability
-    enable_otel_tracing: bool = os.getenv("ENABLE_OTEL_TRACING", "true").lower() == "true"
-    otel_service_name: str = "bestbuy-catalog-agent"
+    enable_otel_tracing: bool = os.getenv("ENABLE_OTEL_TRACING", "false").lower() == "true"
+    otel_service_name: str = "bestbuy-versus-catalog-agent"
 
 settings = Settings()

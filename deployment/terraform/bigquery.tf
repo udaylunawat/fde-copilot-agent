@@ -14,3 +14,17 @@ resource "google_bigquery_table" "products_table" {
 
   schema = file("${path.module}/../../data/schema.json")
 }
+
+resource "google_bigquery_table" "telemetry_logs_table" {
+  dataset_id          = google_bigquery_dataset.catalog_dataset.dataset_id
+  table_id            = "telemetry_logs"
+  description         = "Structured execution telemetry, user ratings, latency, and feedback events"
+  deletion_protection = false
+
+  time_partitioning {
+    type  = "DAY"
+    field = "timestamp"
+  }
+
+  schema = file("${path.module}/../../data/telemetry_schema.json")
+}

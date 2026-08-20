@@ -1,0 +1,711 @@
+/* Versus.com UI/UX Clone Design System */
+:root {
+  --vs-bg: #0b0d11;
+  --vs-bg-surface: #13161c;
+  --vs-card: #171b24;
+  --vs-card-elevated: #1e2330;
+  --vs-card-hover: #242a3a;
+  --vs-border: #283042;
+  --vs-border-subtle: #1e2432;
+  --vs-teal: #00d2b4;
+  --vs-teal-glow: rgba(0, 210, 180, 0.25);
+  --vs-teal-dark: #008f7a;
+  --vs-winner: #ffb800;
+  --vs-winner-glow: rgba(255, 184, 0, 0.3);
+  --vs-advantage: #10b981;
+  --vs-advantage-bg: rgba(16, 185, 129, 0.12);
+  --vs-indigo: #6366f1;
+  --vs-text-primary: #f8fafc;
+  --vs-text-secondary: #94a3b8;
+  --vs-text-muted: #64748b;
+  --vs-bar-bg: #222938;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--vs-bg);
+  color: var(--vs-text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Versus Brand Header */
+.vs-navbar {
+  background-color: rgba(19, 22, 28, 0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--vs-border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.vs-logo {
+  font-size: 1.65rem;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.vs-logo-accent {
+  color: var(--vs-teal);
+}
+
+.vs-badge-flash {
+  background: linear-gradient(135deg, rgba(0, 210, 180, 0.15), rgba(99, 102, 241, 0.15));
+  border: 1px solid var(--vs-teal);
+  color: var(--vs-teal);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Hero Section */
+.vs-hero {
+  background: radial-gradient(circle at 50% 10%, rgba(0, 210, 180, 0.08) 0%, transparent 65%);
+  padding: 3rem 1rem 2rem;
+  text-align: center;
+}
+
+.vs-hero-title {
+  font-size: 2.5rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.5rem;
+}
+
+.vs-hero-subtitle {
+  color: var(--vs-text-secondary);
+  font-size: 1.05rem;
+  max-width: 650px;
+  margin: 0 auto 2rem;
+}
+
+/* Dual Search Comparison Input Bar */
+.vs-battle-search {
+  max-width: 960px;
+  margin: 0 auto;
+  background: var(--vs-bg-surface);
+  border: 1px solid var(--vs-border);
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  box-shadow: 0 10px 35px -5px rgba(0, 0, 0, 0.6), 0 0 20px 0 var(--vs-teal-glow);
+}
+
+.vs-search-group {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .vs-search-group {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vs-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.vs-input {
+  width: 100%;
+  background: var(--vs-card);
+  border: 1.5px solid var(--vs-border);
+  border-radius: 0.85rem;
+  padding: 0.85rem 1rem 0.85rem 2.6rem;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 500;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.vs-input:focus {
+  border-color: var(--vs-teal);
+  box-shadow: 0 0 0 3px var(--vs-teal-glow);
+  background: var(--vs-card-elevated);
+}
+
+.vs-input-icon {
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--vs-text-muted);
+  font-size: 0.95rem;
+  pointer-events: none;
+}
+
+.vs-badge-vs {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #222938 0%, #151820 100%);
+  border: 2px solid var(--vs-teal);
+  color: var(--vs-teal);
+  font-weight: 900;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  box-shadow: 0 0 15px var(--vs-teal-glow);
+}
+
+.vs-btn-compare {
+  background: linear-gradient(135deg, var(--vs-teal) 0%, #00bfa5 100%);
+  color: #0b0d11;
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 0.85rem 2rem;
+  border-radius: 0.85rem;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+  margin-top: 1rem;
+  box-shadow: 0 4px 20px var(--vs-teal-glow);
+}
+
+.vs-btn-compare:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 210, 180, 0.4);
+}
+
+/* Autocomplete Dropdown */
+.vs-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--vs-card-elevated);
+  border: 1px solid var(--vs-border);
+  border-radius: 0.85rem;
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.7);
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 200;
+  display: none;
+}
+
+.vs-dropdown.active {
+  display: block;
+}
+
+.vs-dropdown-item {
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--vs-border-subtle);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.vs-dropdown-item:last-child {
+  border-bottom: none;
+}
+
+.vs-dropdown-item:hover {
+  background: var(--vs-card-hover);
+}
+
+.vs-dropdown-info {
+  text-align: left;
+}
+
+.vs-dropdown-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--vs-text-primary);
+}
+
+.vs-dropdown-sub {
+  font-size: 0.75rem;
+  color: var(--vs-text-muted);
+}
+
+.vs-dropdown-price {
+  font-weight: 700;
+  color: var(--vs-teal);
+  font-size: 0.9rem;
+}
+
+/* Battle Hero Cards */
+.vs-battle-hero {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1.5rem;
+  margin: 2.5rem 0;
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .vs-battle-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vs-product-card {
+  background: var(--vs-bg-surface);
+  border: 1.5px solid var(--vs-border);
+  border-radius: 1.25rem;
+  padding: 2rem 1.5rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vs-product-card.winner {
+  border-color: var(--vs-winner);
+  box-shadow: 0 0 35px -5px var(--vs-winner-glow);
+}
+
+.vs-winner-badge {
+  position: absolute;
+  top: -12px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #0b0d11;
+  font-weight: 900;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  padding: 0.35rem 1rem;
+  border-radius: 9999px;
+  box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Versus Radial Gauge */
+.vs-gauge-container {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin: 1rem 0 1.5rem;
+}
+
+.vs-gauge-svg {
+  transform: rotate(-90deg);
+  width: 100%;
+  height: 100%;
+}
+
+.vs-gauge-bg {
+  fill: none;
+  stroke: var(--vs-bar-bg);
+  stroke-width: 8;
+}
+
+.vs-gauge-fill {
+  fill: none;
+  stroke: var(--vs-teal);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 377;
+  stroke-dashoffset: 377;
+  transition: stroke-dashoffset 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vs-gauge-fill.winner {
+  stroke: var(--vs-winner);
+}
+
+.vs-gauge-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.vs-gauge-score {
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.vs-gauge-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--vs-text-muted);
+  margin-top: 0.2rem;
+}
+
+/* Sub-Score Breakdown Bars */
+.vs-score-breakdown {
+  width: 100%;
+  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.vs-subscore-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--vs-text-secondary);
+}
+
+.vs-subscore-bar-bg {
+  flex: 1;
+  height: 5px;
+  background: var(--vs-bar-bg);
+  border-radius: 9999px;
+  margin: 0 0.75rem;
+  overflow: hidden;
+}
+
+.vs-subscore-bar-fill {
+  height: 100%;
+  background: var(--vs-teal);
+  border-radius: 9999px;
+}
+
+/* Versus Mid Connector */
+.vs-mid-connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.vs-badge-hero {
+  font-size: 1.25rem;
+  font-weight: 900;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--vs-card);
+  border: 2px solid var(--vs-border);
+  color: var(--vs-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Reasons to Choose Section */
+.vs-reasons-section {
+  background: var(--vs-bg-surface);
+  border: 1px solid var(--vs-border);
+  border-radius: 1.25rem;
+  padding: 2rem;
+  margin: 2rem 0;
+}
+
+.vs-section-header {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vs-reasons-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+
+@media (max-width: 768px) {
+  .vs-reasons-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vs-reasons-col-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-bottom: 1rem;
+  color: var(--vs-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vs-reason-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--vs-text-primary);
+}
+
+.vs-reason-plus {
+  background: var(--vs-advantage-bg);
+  color: var(--vs-advantage);
+  font-weight: 900;
+  font-size: 0.85rem;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+/* Comparative Spec Table */
+.vs-specs-section {
+  background: var(--vs-bg-surface);
+  border: 1px solid var(--vs-border);
+  border-radius: 1.25rem;
+  padding: 2rem;
+  margin: 2rem 0;
+}
+
+.vs-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.vs-switch-group {
+  display: inline-flex;
+  background: var(--vs-card);
+  border: 1px solid var(--vs-border);
+  border-radius: 9999px;
+  padding: 0.25rem;
+}
+
+.vs-switch-btn {
+  padding: 0.4rem 1rem;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--vs-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.vs-switch-btn.active {
+  background: var(--vs-teal);
+  color: #0b0d11;
+  font-weight: 700;
+}
+
+.vs-category-accordion {
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--vs-border);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: var(--vs-card);
+}
+
+.vs-category-header {
+  padding: 1rem 1.25rem;
+  background: var(--vs-card-elevated);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+
+.vs-category-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.vs-spec-row {
+  display: grid;
+  grid-template-columns: 1fr 180px 1fr;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid var(--vs-border-subtle);
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 768px) {
+  .vs-spec-row {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    text-align: center;
+  }
+}
+
+.vs-spec-name {
+  text-align: center;
+  font-weight: 600;
+  color: var(--vs-text-secondary);
+}
+
+.vs-spec-val-a {
+  text-align: right;
+  padding-right: 1rem;
+  font-weight: 600;
+  color: var(--vs-text-primary);
+}
+
+.vs-spec-val-b {
+  text-align: left;
+  padding-left: 1rem;
+  font-weight: 600;
+  color: var(--vs-text-primary);
+}
+
+.vs-spec-val-a.winner, .vs-spec-val-b.winner {
+  color: var(--vs-teal);
+  font-weight: 700;
+}
+
+/* Horizontal Comparative Bars */
+.vs-comparative-bars {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+.vs-bar-container {
+  flex: 1;
+  height: 6px;
+  background: var(--vs-bar-bg);
+  border-radius: 9999px;
+  overflow: hidden;
+  position: relative;
+}
+
+.vs-bar-fill-a {
+  height: 100%;
+  background: var(--vs-text-muted);
+  border-radius: 9999px;
+  float: right;
+  transition: width 0.8s ease;
+}
+
+.vs-bar-fill-b {
+  height: 100%;
+  background: var(--vs-text-muted);
+  border-radius: 9999px;
+  float: left;
+  transition: width 0.8s ease;
+}
+
+.vs-bar-fill-a.winner, .vs-bar-fill-b.winner {
+  background: var(--vs-teal);
+  box-shadow: 0 0 8px var(--vs-teal-glow);
+}
+
+/* AI Verdict & Persona Recommendations */
+.vs-verdict-box {
+  background: linear-gradient(135deg, rgba(0, 210, 180, 0.08) 0%, rgba(99, 102, 241, 0.08) 100%);
+  border: 1px solid rgba(0, 210, 180, 0.3);
+  border-radius: 1.25rem;
+  padding: 2rem;
+  margin: 2rem 0;
+}
+
+.vs-persona-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 768px) {
+  .vs-persona-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vs-persona-card {
+  background: var(--vs-card);
+  border: 1px solid var(--vs-border);
+  border-radius: 0.85rem;
+  padding: 1.25rem;
+}
+
+.vs-persona-header {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--vs-teal);
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vs-persona-text {
+  font-size: 0.88rem;
+  color: var(--vs-text-primary);
+  line-height: 1.45;
+}
+
+/* Grounding Citations Drawer */
+.vs-citations-card {
+  background: var(--vs-card);
+  border: 1px solid var(--vs-border);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.vs-citation-tag {
+  background: var(--vs-card-elevated);
+  border: 1px solid var(--vs-border);
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem;
+}
+
+/* Quality Flywheel Widget */
+.vs-flywheel-box {
+  background: var(--vs-bg-surface);
+  border: 1px solid var(--vs-border);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}

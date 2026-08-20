@@ -83,6 +83,19 @@ if bq --project_id="$PROJECT_ID" show "${PROJECT_ID}:catalog" &>/dev/null; then
         log_success "Created BigQuery table '${PROJECT_ID}:catalog.products'."
     fi
 
+    # Create Telemetry Logs Table if not exists
+    if bq --project_id="$PROJECT_ID" show "${PROJECT_ID}:catalog.telemetry_logs" &>/dev/null; then
+        log_warn "Table '${PROJECT_ID}:catalog.telemetry_logs' already exists."
+    else
+        bq --project_id="$PROJECT_ID" mk --table \
+            --time_partitioning_type=DAY \
+            --time_partitioning_field=timestamp \
+            --description="Structured execution telemetry, user ratings, latency, and feedback events" \
+            "${PROJECT_ID}:catalog.telemetry_logs" \
+            "${PROJECT_ROOT}/data/telemetry_schema.json" 2>/dev/null || true
+        log_success "Created BigQuery table '${PROJECT_ID}:catalog.telemetry_logs'."
+    fi
+
     # 4. Ingest Seed Catalog Data (Mode: sample by default, or full for 12,920+ items)
     INGESTION_MODE="${INGESTION_MODE:-sample}"
     log_info "Step 3/4: Seeding catalog products into BigQuery (Mode: ${INGESTION_MODE})..."

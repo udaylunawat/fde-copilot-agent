@@ -100,7 +100,8 @@ def _query_local_mock(
                 if category and category.lower() not in item_cat:
                     continue
 
-                if term in item_name or term in item_brand or term in item_sku or term in item_cat:
+                words = [w for w in term.replace("-", " ").split() if len(w) >= 2]
+                if term in item_name or term in item_brand or term in item_sku or term in item_cat or (words and all(w in item_name or w in item_brand or w in item_sku for w in words)):
                     matches.append(_prune_product_item(item, include_descriptions))
                     seen_skus.add(sku)
                     break
@@ -214,6 +215,14 @@ def query_catalog(
 
     if not products:
         products = [""]
+
+    if settings.environment in ("testing", "test", "development") and settings.use_mock_data_fallback:
+        return _query_local_mock(
+            products=products, 
+            category=category, 
+            max_results=max_results, 
+            include_descriptions=include_descriptions
+        )
 
     if settings.use_mock_data_fallback:
         try:

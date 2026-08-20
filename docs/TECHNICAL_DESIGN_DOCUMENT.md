@@ -157,6 +157,27 @@ python3 data/seed_data.py --mode full
 python3 data/seed_data.py --full
 ```
 
+### 3.4 BigQuery Telemetry & Quality Logs DDL (`catalog.telemetry_logs`)
+
+To persist execution telemetry, latency waterfalls, token counts, and human feedback:
+
+```sql
+CREATE TABLE IF NOT EXISTS `bestbuy-catalog-agent.catalog.telemetry_logs` (
+    trace_id STRING NOT NULL OPTIONS(description="OpenTelemetry trace identifier"),
+    timestamp TIMESTAMP NOT NULL OPTIONS(description="Event timestamp"),
+    endpoint STRING NOT NULL OPTIONS(description="API endpoint invoked"),
+    query STRING OPTIONS(description="Raw user query"),
+    products_compared ARRAY<STRING> OPTIONS(description="Products compared"),
+    latency_ms FLOAT64 NOT NULL OPTIONS(description="Execution latency in ms"),
+    cache_hit BOOL NOT NULL OPTIONS(description="L1 cache hit status"),
+    token_count INT64 OPTIONS(description="Estimated token usage"),
+    rating INT64 OPTIONS(description="Human feedback score"),
+    comment STRING OPTIONS(description="Human feedback comment"),
+    metadata_json JSON OPTIONS(description="Structured metadata and winner badges")
+)
+PARTITION BY DATE(timestamp);
+```
+
 ---
 
 ## 4. Component Details & Agent Reasoning Logic

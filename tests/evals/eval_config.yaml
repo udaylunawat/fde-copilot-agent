@@ -1,0 +1,21 @@
+evaluation:
+  model: gemini-2.5-flash
+  judge_model: gemini-2.5-flash
+  temperature: 0.0
+  metrics:
+    - name: spec_faithfulness
+      type: ground_truth_match
+      threshold: 1.00
+      description: Zero hallucination gate against BigQuery catalog (100% precision)
+    - name: comparison_completeness
+      type: rubric_score
+      threshold: 0.90
+      description: Minimum 90% comparison matrix attribute completeness
+    - name: citation_accuracy
+      type: rubric_score
+      threshold: 0.95
+      description: Verified SKU and exact retail price citation
+    - name: latency_p95
+      type: latency_threshold_ms
+      threshold: 3000
+      description: Maximum 3-second P95 response latency SLA
