@@ -7,11 +7,13 @@ import time
 import logging
 from typing import Any, Optional, Dict, Tuple
 
+import hashlib
+
 logger = logging.getLogger("adk.callbacks")
 
 # In-memory L1 cache: key -> (timestamp, data, ttl_seconds)
 _TOOL_CACHE: Dict[str, Tuple[float, Any, float]] = {}
-DEFAULT_CACHE_TTL = 600.0  # 10 minutes
+DEFAULT_CACHE_TTL = 3600.0  # 60 minutes L1 TTL as per TDD §4.3
 
 def _normalize_item(item: Any) -> Any:
     """Recursively normalizes strings, lists, and dicts for deterministic key hashing."""
@@ -23,10 +25,14 @@ def _normalize_item(item: Any) -> Any:
         return {k.strip().lower(): _normalize_item(v) for k, v in sorted(item.items())}
     return item
 
-def generate_cache_key(tool_name: str, args: Dict[str, Any]) -> str:
-    """Produces a deterministic, lowercase, whitespace-normalized, sorted cache key."""
+def generate_cache_key(tool_name: str, args: Dict[str, Any], use_sha256: bool = False) -> str:
+    """Produces a deterministic, lowercase, whitespace-normalized, sorted cache key with optional SHA-256 digest."""
     normalized_args = _normalize_item(args)
-    return f"{tool_name.strip().lower()}::{normalized_args}"
+    raw_key = f"{tool_name.strip().lower()}::{normalized_args}"
+    if use_sha256:
+        digest = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+        return f"{tool_name.strip().lower()}::{digest}"
+    return raw_key
 
 def get_tool_cache(tool_name: str, args: Dict[str, Any]) -> Optional[Any]:
     """Retrieves cached tool result if present and not expired."""

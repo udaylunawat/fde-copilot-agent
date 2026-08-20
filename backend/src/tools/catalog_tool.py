@@ -157,6 +157,13 @@ def _query_local_mock(
 
     return HybridQueryResult(matches, status="SUCCESS", matched_count=len(matches))
 
+from backend.src.observability.tracing import trace_span
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=2, max=10),
+    retry=retry_if_exception_type((ServiceUnavailable, TooManyRequests, InternalServerError, BadGateway, GatewayTimeout))
+)
 def _execute_single_product_search(
     client: bigquery.Client, 
     project_id: str, 
@@ -165,37 +172,38 @@ def _execute_single_product_search(
     search_term: str,
     include_descriptions: bool = False
 ) -> List[Dict[str, Any]]:
-    """Execute single search utilizing BigQuery Search Index (SEARCH())."""
-    sql = f"""
-    SELECT 
-        sku,
-        name,
-        brand,
-        category_id,
-        price,
-        regular_price,
-        on_sale,
-        short_description,
-        TO_JSON_STRING(specifications) AS specifications_json,
-        rating,
-        review_count,
-        in_stock
-    FROM `{project_id}.{dataset_id}.{table_id}`
-    WHERE SEARCH(name, @term) OR sku = @term
-    ORDER BY 
-        CASE WHEN LOWER(name) = LOWER(@term) THEN 1 ELSE 2 END,
-        rating DESC, 
-        review_count DESC
-    LIMIT 1
-    """
-    job_config = bigquery.QueryJobConfig(
-        query_parameters=[bigquery.ScalarQueryParameter("term", "STRING", search_term.strip())],
-        use_query_cache=True,
-        maximum_bytes_billed=100 * 1024 * 1024  # 100MB scan cap
-    )
-    
-    query_job = client.query(sql, job_config=job_config)
-    results = list(query_job.result())
+    """Execute single search utilizing BigQuery Search Index (SEARCH()) with retry backoff."""
+    with trace_span("bigquery.query_catalog", {"search_term": search_term}):
+        sql = f"""
+        SELECT 
+            sku,
+            name,
+            brand,
+            category_id,
+            price,
+            regular_price,
+            on_sale,
+            short_description,
+            TO_JSON_STRING(specifications) AS specifications_json,
+            rating,
+            review_count,
+            in_stock
+        FROM `{project_id}.{dataset_id}.{table_id}`
+        WHERE SEARCH(name, @term) OR sku = @term
+        ORDER BY 
+            CASE WHEN LOWER(name) = LOWER(@term) THEN 1 ELSE 2 END,
+            rating DESC, 
+            review_count DESC
+        LIMIT 1
+        """
+        job_config = bigquery.QueryJobConfig(
+            query_parameters=[bigquery.ScalarQueryParameter("term", "STRING", search_term.strip())],
+            use_query_cache=True,
+            maximum_bytes_billed=100 * 1024 * 1024  # 100MB scan cap
+        )
+        
+        query_job = client.query(sql, job_config=job_config)
+        results = list(query_job.result())
     
     records = []
     for row in results:

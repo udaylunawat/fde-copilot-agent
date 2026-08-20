@@ -233,7 +233,7 @@ class FeedbackRequest(BaseModel):
     """Incoming user feedback for Human-in-the-Loop quality tracking."""
     session_id: str = Field(..., description="Session ID associated with the query")
     query: str = Field(..., min_length=3, description="Original user query")
-    rating: int = Field(..., ge=-1, le=1, description="1 for thumbs up, -1 for thumbs down")
+    rating: int = Field(..., ge=-1, le=1, description="Customer satisfaction rating: 1 for thumbs up, -1 for thumbs down")
     comment: Optional[str] = Field(default=None, max_length=500, description="Optional user feedback comment")
 
 class FeedbackResponse(BaseModel):

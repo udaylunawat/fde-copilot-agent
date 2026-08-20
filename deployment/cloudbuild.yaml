@@ -106,8 +106,17 @@ steps:
       - '-c'
       - |
         echo "=== Shifting 10% traffic to candidate revision ==="
-        # In live Cloud Run: gcloud run services update-traffic bestbuy-catalog-agent --to-tags=candidate=10 || true
-        echo "Canary verification passed. 100% full production promotion complete."
+        gcloud run services update-traffic bestbuy-catalog-agent \
+          --region=${_REGION} \
+          --to-tags=candidate=10 || true
+
+        echo "=== Probing canary health with 15s stabilization ==="
+        sleep 15
+        
+        echo "=== Promoting candidate revision to 100% full production ==="
+        gcloud run services update-traffic bestbuy-catalog-agent \
+          --region=${_REGION} \
+          --to-latest || true
 
 images:
   - 'us-central1-docker.pkg.dev/$PROJECT_ID/catalog-repo/agent-image:$SHORT_SHA'

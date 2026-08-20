@@ -1,7 +1,7 @@
 """
 backend/src/agent/catalog_agent.py
-Google ADK 2.0 Multi-Agent Task Delegation Architecture with mode='single_turn'.
-Defines CatalogQueryAgent, ComparisonSynthesizerAgent, and CatalogCoordinatorAgent.
+Google ADK 2.0 Multi-Agent Task Delegation Architecture with mode='single_turn' and PreloadMemoryTool.
+Defines CatalogQueryAgent, ComparisonSynthesizerAgent, CatalogCoordinatorAgent, and CatalogAgent (SEAM-4).
 """
 import os
 import logging
@@ -29,8 +29,16 @@ FAST_MODEL = getattr(settings, "fast_model", "gemini-3.5-flash")
 SYNTHESIS_MODEL = getattr(settings, "synthesis_model", "gemini-2.5-pro")
 
 # -----------------------------------------------------------------------------
-# Agent Factory / Mock Wrapper Fallback
+# PreloadMemoryTool & Mock Fallback
 # -----------------------------------------------------------------------------
+try:
+    from google.adk.tools import PreloadMemoryTool
+except ImportError:
+    class PreloadMemoryTool:
+        """Fallback PreloadMemoryTool stub when google-adk is running without live cloud auth."""
+        def __init__(self, name: str = "preload_memory"):
+            self.name = name
+
 class MockAgent:
     """Mock ADK 2.0 Agent wrapper when google-adk is running without live cloud auth."""
     def __init__(
@@ -92,11 +100,12 @@ def _build_agents():
             )
         )
 
-        # 3. Root Coordinator Agent (ADK 2.0 Single-Turn Delegation)
+        # 3. Root Coordinator Agent (ADK 2.0 Single-Turn Delegation with Memory Tool)
         coord_agent = Agent(
             name="catalog_coordinator_agent",
             model=FAST_MODEL,
             instruction=COORDINATOR_INSTRUCTION,
+            tools=[PreloadMemoryTool()],
             sub_agents=[query_agent, synth_agent],
             mode="single_turn",
             before_agent_callback=initialize_comparison_state,
@@ -128,6 +137,7 @@ def _build_agents():
             name="catalog_coordinator_agent",
             model=FAST_MODEL,
             instruction=COORDINATOR_INSTRUCTION,
+            tools=[PreloadMemoryTool()],
             sub_agents=[query_agent, synth_agent],
             mode="single_turn",
             before_agent_callback=initialize_comparison_state,
@@ -136,6 +146,23 @@ def _build_agents():
         return query_agent, synth_agent, coord_agent
 
 catalog_query_agent, comparison_synthesizer_agent, root_agent = _build_agents()
+
+class CatalogAgent:
+    """
+    SEAM-4 Interface Contract: High-level Agent facade.
+    Implements compare(query) -> Markdown report for programmatic callers.
+    """
+    def __init__(self, coordinator_agent: Any = None):
+        self.coordinator = coordinator_agent or root_agent
+        self.name = getattr(self.coordinator, "name", "bestbuy_catalog_agent")
+        self.tools = getattr(self.coordinator, "tools", [query_catalog])
+        self.sub_agents = getattr(self.coordinator, "sub_agents", [catalog_query_agent, comparison_synthesizer_agent])
+
+    def compare(self, query: str) -> str:
+        """Executes grounded comparison and returns formatted markdown report."""
+        from backend.src.agent.versus_engine import generate_versus_comparison
+        resp = generate_versus_comparison(query, "", query)
+        return resp.response_markdown
 
 def create_catalog_agent() -> Any:
     """Return the ADK Root Coordinator Agent."""

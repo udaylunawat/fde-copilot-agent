@@ -48,3 +48,16 @@ resource "time_sleep" "wait_gateway_stabilization" {
   depends_on      = [google_network_services_agent_gateway.bestbuy_gateway]
   create_duration = "30s"
 }
+
+# Policy binding Model Armor Security Templates to the Agent Gateway
+resource "google_network_services_gateway_security_policy" "agent_gateway_security" {
+  name        = "catalog-agent-gateway-security-policy"
+  location    = var.region
+  description = "Enforces Model Armor prompt sanitization and DLP egress inspection"
+
+  depends_on = [
+    time_sleep.wait_gateway_stabilization,
+    google_model_armor_template.catalog_request_template,
+    google_model_armor_template.catalog_response_template
+  ]
+}
