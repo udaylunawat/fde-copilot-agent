@@ -29,6 +29,8 @@ from backend.src.tools.catalog_tool import query_catalog
 from backend.src.agent.callbacks import before_tool_callback, after_tool_callback
 from backend.src.agent.versus_engine import generate_versus_comparison, get_autocomplete_suggestions
 from backend.src.observability.tracing import init_tracer, trace_span, log_telemetry_event, get_recent_telemetry
+from backend.src.observability.failure_harvester import failure_harvester
+
 
 logging.basicConfig(
     level=logging.DEBUG if settings.debug else logging.INFO,
@@ -194,12 +196,26 @@ def submit_feedback(feedback: FeedbackRequest):
         comment=feedback.comment,
         metadata_json={"session_id": feedback.session_id, "feedback_id": feedback_id}
     )
+
+    # Process into offline Quality Flywheel harvested dataset if negative
+    try:
+        failure_harvester.process_feedback_event(
+            query=feedback.query or "",
+            response_markdown="",
+            rating=feedback.rating,
+            feedback_comment=feedback.comment,
+            session_id=feedback.session_id
+        )
+    except Exception as e:
+        logger.debug(f"Failure harvesting skipped/encountered error: {e}")
+
     logger.info(f"[QUALITY FLYWHEEL] Recorded feedback {feedback_id} (rating: {feedback.rating})")
     return FeedbackResponse(
         status="success",
         message="Feedback recorded successfully",
         feedback_id=feedback_id
     )
+
 
 @app.post("/api/chat", response_model=ChatResponse, tags=["Agent"])
 @app.post("/api/compare", response_model=ChatResponse, tags=["Agent"])

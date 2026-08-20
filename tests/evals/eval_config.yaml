@@ -25,6 +25,10 @@ metrics_to_run:
   # Tier 1: Deterministic Metrics (Local Python Execution)
   - exact_match_metric
   - schema_compliance_metric
+  - spec_faithfulness_metric
+  - attribute_coverage_metric
+  - price_delta_precision_metric
+  - trajectory_efficiency_metric
 
   # Tier 2: Managed LLM-as-a-Judge SDK Metrics
   - multi_turn_task_success
@@ -42,6 +46,22 @@ custom_metrics:
     custom_function_file: metrics.py
 
   - name: schema_compliance_metric
+    execution: local
+    custom_function_file: metrics.py
+
+  - name: spec_faithfulness_metric
+    execution: local
+    custom_function_file: metrics.py
+
+  - name: attribute_coverage_metric
+    execution: local
+    custom_function_file: metrics.py
+
+  - name: price_delta_precision_metric
+    execution: local
+    custom_function_file: metrics.py
+
+  - name: trajectory_efficiency_metric
     execution: local
     custom_function_file: metrics.py
 
@@ -71,3 +91,4 @@ custom_metrics:
         "score": <FLOAT between 0.0 and 1.0>,
         "explanation": "<Concise rationale detailing rubric pass/fail breakdown>"
       }}
+

@@ -43,8 +43,9 @@ steps:
       - '-c'
       - |
         pip install -r backend/requirements.txt pytest pytest-cov
-        echo "=== Running Tier 1 AST Metrics & Heuristic Accuracy Evaluation ==="
-        pytest tests/evals/test_metrics.py tests/evals/test_eval_accuracy.py tests/evals/test_llm_judge_eval.py -v
+        echo "=== Running Multi-Tier AST Metrics, Synthetic Scenarios, and Accuracy Evaluation ==="
+        pytest tests/evals/test_metrics.py tests/evals/test_eval_accuracy.py tests/evals/test_synthetic_eval.py tests/evals/test_loss_analyzer.py tests/evals/test_llm_judge_eval.py -v
+
 
   # ---------------------------------------------------------------------------
   # Step 4: Non-Negotiable CI/CD Regression Gate (eval compare)

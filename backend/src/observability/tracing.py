@@ -54,19 +54,36 @@ def init_tracer():
 
 @contextmanager
 def trace_span(name: str, attributes: dict = None) -> Generator:
-    """Context manager for tracing custom code blocks and tool executions."""
+    """
+    Context manager for tracing custom code blocks and tool executions.
+    Enriches spans with OpenTelemetry GenAI Semantic Conventions for GEAP Online Monitors and Cloud Trace.
+    """
     global _tracer
     if not _tracer_initialized:
         init_tracer()
 
     if _tracer is not None:
         with _tracer.start_as_current_span(name) as span:
+            # Inject GenAI Semantic Conventions
+            span.set_attribute("gen_ai.system", "gemini")
+            span.set_attribute("gen_ai.agent.name", settings.otel_service_name)
+            span.set_attribute("gen_ai.request.model", settings.gemini_model)
+            
             if attributes:
                 for k, v in attributes.items():
+                    if k in ("query", "prompt"):
+                        span.set_attribute("gen_ai.prompt", str(v))
+                    elif k in ("response", "completion"):
+                        span.set_attribute("gen_ai.completion", str(v))
+                    elif k in ("tool", "tool_name"):
+                        span.set_attribute("gen_ai.tool.name", str(v))
+                    elif k in ("session_id", "conversation_id"):
+                        span.set_attribute("gen_ai.conversation.id", str(v))
                     span.set_attribute(str(k), str(v))
             yield span
     else:
         yield None
+
 
 def log_telemetry_event(
     endpoint: str,

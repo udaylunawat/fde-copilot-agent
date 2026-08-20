@@ -1,0 +1,157 @@
+{
+  "eval_cases": [
+    {
+      "eval_case_id": "SYNTH-001-STUDENT-TABLET",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "I am a college student. Compare iPad Pro 11-inch M4 with Microsoft Surface Pro 11 for note-taking, battery life, and budget."
+          }
+        ]
+      },
+      "context": [
+        {
+          "sku": "TAB-APL-IPRO11-M4",
+          "brand": "Apple",
+          "model": "iPad Pro 11-inch M4",
+          "price": 999.00,
+          "screen_size": "11.1 inch Ultra Retina XDR Tandem OLED (2420x1668, 120Hz)",
+          "processor": "Apple M4 (9-core CPU, 10-core GPU, 16-core NPU)",
+          "ram_gb": 8,
+          "storage_gb": 256,
+          "battery_life_hours": 10.0
+        },
+        {
+          "sku": "TAB-MSF-SP11-XPL",
+          "brand": "Microsoft",
+          "model": "Surface Pro 11th Edition",
+          "price": 1199.99,
+          "screen_size": "13.0 inch PixelSense Flow OLED (2880x1920, 120Hz)",
+          "processor": "Snapdragon X Plus (10 cores, 45 TOPS NPU)",
+          "ram_gb": 16,
+          "storage_gb": 512,
+          "battery_life_hours": 14.0
+        }
+      ],
+      "rubric_groups": {
+        "comparison_quality_rubrics": {
+          "rubrics": [
+            {
+              "rubric_id": "hardware_fidelity",
+              "content": {
+                "property": {
+                  "description": "Must accurately cite iPad Pro $999.00 and Surface Pro $1199.99."
+                }
+              }
+            },
+            {
+              "rubric_id": "student_use_case",
+              "content": {
+                "property": {
+                  "description": "Must explicitly recommend the iPad Pro for portable stylus note-taking or Surface Pro for full desktop multitasking."
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_case_id": "SYNTH-002-CREATOR-LAPTOP",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compare MacBook Pro 14 M3 Pro vs Lenovo Yoga Pro 9i for 4K video editing and GPU rendering performance."
+          }
+        ]
+      },
+      "context": [
+        {
+          "sku": "LAP-APL-MBP14-M3P",
+          "brand": "Apple",
+          "model": "MacBook Pro 14-inch M3 Pro",
+          "price": 1999.00,
+          "processor": "Apple M3 Pro (11-core CPU, 14-core GPU)",
+          "ram_gb": 18,
+          "storage_gb": 512,
+          "screen_size": "14.2 inch Liquid Retina XDR Mini-LED"
+        },
+        {
+          "sku": "LAP-LEN-Y9I-A9",
+          "brand": "Lenovo",
+          "model": "Yoga Pro 9i 16",
+          "price": 2099.99,
+          "processor": "Intel Core Ultra 9 185H (16-core, RTX 4070 8GB GDDR6)",
+          "ram_gb": 32,
+          "storage_gb": 1000,
+          "screen_size": "16.0 inch 3.2K Mini-LED (3200x2000, 165Hz)"
+        }
+      ],
+      "rubric_groups": {
+        "comparison_quality_rubrics": {
+          "rubrics": [
+            {
+              "rubric_id": "gpu_distinction",
+              "content": {
+                "property": {
+                  "description": "Must contrast Apple M3 Pro unified memory against Lenovo dedicated NVIDIA RTX 4070."
+                }
+              }
+            },
+            {
+              "rubric_id": "price_delta",
+              "content": {
+                "property": {
+                  "description": "Must state the $100.99 price difference accurately."
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_case_id": "SYNTH-003-AUDIOPHILE-HEADPHONES",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Which is better for frequent flyers: Sony WH-1000XM5 or Bose QuietComfort Ultra?"
+          }
+        ]
+      },
+      "context": [
+        {
+          "sku": "AUD-SNY-WH1000XM5",
+          "brand": "Sony",
+          "model": "WH-1000XM5 Wireless Noise-Canceling",
+          "price": 349.99,
+          "battery_life_hours": 30.0
+        },
+        {
+          "sku": "AUD-BOS-QCULTRA",
+          "brand": "Bose",
+          "model": "QuietComfort Ultra Wireless Noise-Canceling",
+          "price": 379.00,
+          "battery_life_hours": 24.0
+        }
+      ],
+      "rubric_groups": {
+        "comparison_quality_rubrics": {
+          "rubrics": [
+            {
+              "rubric_id": "anc_comparison",
+              "content": {
+                "property": {
+                  "description": "Must compare Active Noise Cancellation (ANC), folding form factor, and battery runtime (30 hrs vs 24 hrs)."
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
