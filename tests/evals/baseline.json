@@ -1,0 +1,13 @@
+{
+  "benchmark": "Best Buy Catalog Comparison Agent Golden Baseline",
+  "version": "1.0.0",
+  "date": "2026-08-20",
+  "summary": {
+    "exact_match_metric": {"mean": 1.00, "threshold": 0.98},
+    "schema_compliance_metric": {"mean": 1.00, "threshold": 0.95},
+    "multi_turn_task_success": {"mean": 0.98, "threshold": 0.95},
+    "multi_turn_tool_use_quality": {"mean": 0.99, "threshold": 0.95},
+    "hallucination": {"mean": 0.00, "threshold": 0.02},
+    "final_response_quality": {"mean": 0.96, "threshold": 0.90}
+  }
+}

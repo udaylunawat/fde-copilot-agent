@@ -12,3 +12,13 @@ output "service_account_email" {
   value       = google_service_account.catalog_agent_sa.email
   description = "Service Account email used by Cloud Run"
 }
+
+output "agent_gateway_id" {
+  value       = google_network_services_agent_gateway.bestbuy_gateway.id
+  description = "Resource ID of the Google Cloud Agent Gateway"
+}
+
+output "model_armor_request_template_id" {
+  value       = google_model_armor_template.catalog_request_template.id
+  description = "Resource ID of the Model Armor prompt sanitization template"
+}

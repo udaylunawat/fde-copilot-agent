@@ -1,3 +1,4 @@
+# Best Buy Catalog Comparison Agent - Multi-Tier Evaluation Configuration
 evaluation:
   model: gemini-2.5-flash
   judge_model: gemini-2.5-flash
@@ -19,3 +20,54 @@ evaluation:
       type: latency_threshold_ms
       threshold: 3000
       description: Maximum 3-second P95 response latency SLA
+
+metrics_to_run:
+  # Tier 1: Deterministic Metrics (Local Python Execution)
+  - exact_match_metric
+  - schema_compliance_metric
+
+  # Tier 2: Managed LLM-as-a-Judge SDK Metrics
+  - multi_turn_task_success
+  - multi_turn_tool_use_quality
+  - multi_turn_trajectory_quality
+  - hallucination
+  - final_response_quality
+
+  # Tier 3: Adaptive Domain-Specific Rubric Metrics
+  - catalog_comparison_rubrics
+
+custom_metrics:
+  - name: exact_match_metric
+    execution: local
+    custom_function_file: metrics.py
+
+  - name: schema_compliance_metric
+    execution: local
+    custom_function_file: metrics.py
+
+  - name: catalog_comparison_rubrics
+    judge_model: gemini-2.5-flash
+    judge_model_sampling_count: 3
+    judge_model_generation_config:
+      temperature: 0.0
+    rubric_group_name: comparison_quality_rubrics
+    prompt_template: |
+      You are an expert consumer electronics retail auditor for Best Buy.
+      Evaluate the agent's product comparison against the following criteria:
+
+      User Query: {prompt}
+      Authoritative Catalog Ground Truth: {context}
+      Generated Comparison Response: {response}
+      Full Trajectory Traces: {agent_data}
+
+      Rubric Criteria to Evaluate:
+      1. Specification Fidelity: Every hardware spec (CPU, RAM, Display, Battery) in the response must match the catalog exactly.
+      2. Trade-off Objectivity: The narrative summary must objectively articulate pros and cons without sales bias.
+      3. Price Delta Precision: The price difference must be accurately calculated and clearly stated.
+      4. Actionable Recommendation: Recommendation must directly map to user persona constraints in the prompt.
+
+      Return JSON format:
+      {{
+        "score": <FLOAT between 0.0 and 1.0>,
+        "explanation": "<Concise rationale detailing rubric pass/fail breakdown>"
+      }}

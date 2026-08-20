@@ -34,8 +34,8 @@ def test_create_catalog_agent():
     agent = create_catalog_agent()
     assert agent is not None
     assert hasattr(agent, "name")
-    assert agent.name == "bestbuy_catalog_agent"
-    assert len(agent.tools) > 0
+    assert agent.name in ("catalog_coordinator_agent", "bestbuy_catalog_agent")
+    assert len(getattr(agent, "tools", [])) > 0 or len(getattr(agent, "sub_agents", [])) > 0
 
 def test_log_telemetry_event():
     """Verify telemetry event logging and retrieval."""

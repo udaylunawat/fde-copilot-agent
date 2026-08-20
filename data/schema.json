@@ -3,72 +3,120 @@
     "name": "sku",
     "type": "STRING",
     "mode": "REQUIRED",
-    "description": "Unique product SKU / Item Identifier"
+    "description": "Unique 7-digit Best Buy SKU identifier"
   },
   {
     "name": "name",
     "type": "STRING",
     "mode": "REQUIRED",
-    "description": "Full product title and model name"
+    "description": "Full commercial retail title"
   },
   {
     "name": "brand",
     "type": "STRING",
     "mode": "REQUIRED",
-    "description": "Brand manufacturer (e.g. Apple, Samsung, Dell, Sony)"
+    "description": "Manufacturer brand"
+  },
+  {
+    "name": "category_id",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Taxonomy Category Path, e.g. Computers > Laptops"
   },
   {
     "name": "category",
     "type": "STRING",
-    "mode": "REQUIRED",
-    "description": "Product category (e.g. Laptops, Tablets, Smartphones, Headphones, Monitors)"
+    "mode": "NULLABLE",
+    "description": "Legacy category alias"
   },
   {
     "name": "price",
-    "type": "FLOAT64",
+    "type": "NUMERIC",
     "mode": "REQUIRED",
-    "description": "Current retail price in USD"
+    "description": "Current Active Selling Price (USD)"
+  },
+  {
+    "name": "regular_price",
+    "type": "NUMERIC",
+    "mode": "REQUIRED",
+    "description": "MSRP Regular Price (USD)"
   },
   {
     "name": "originalPrice",
-    "type": "FLOAT64",
+    "type": "NUMERIC",
     "mode": "NULLABLE",
-    "description": "MSRP original price before discounts"
+    "description": "Legacy original price alias"
   },
   {
-    "name": "rating",
-    "type": "FLOAT64",
-    "mode": "NULLABLE",
-    "description": "Average customer star rating (1.0 to 5.0)"
+    "name": "on_sale",
+    "type": "BOOL",
+    "mode": "REQUIRED",
+    "description": "Promotional active discount flag"
   },
   {
-    "name": "reviewCount",
-    "type": "INT64",
+    "name": "short_description",
+    "type": "STRING",
     "mode": "NULLABLE",
-    "description": "Total number of customer reviews"
+    "description": "Marketing bulleted overview"
   },
   {
     "name": "shortDescription",
     "type": "STRING",
     "mode": "NULLABLE",
-    "description": "Short marketing summary"
+    "description": "Legacy short description alias"
+  },
+  {
+    "name": "long_description",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Extended feature breakdown"
   },
   {
     "name": "longDescription",
     "type": "STRING",
     "mode": "NULLABLE",
-    "description": "Detailed product description"
+    "description": "Legacy long description alias"
   },
   {
     "name": "specifications",
     "type": "JSON",
     "mode": "REQUIRED",
-    "description": "Dynamic key-value technical specifications (cpu, ram, storage, battery, display, ports, weight, etc.)"
+    "description": "Dynamic JSON specifications"
+  },
+  {
+    "name": "rating",
+    "type": "FLOAT64",
+    "mode": "NULLABLE",
+    "description": "Average review rating (0.0 - 5.0)"
+  },
+  {
+    "name": "review_count",
+    "type": "INT64",
+    "mode": "NULLABLE",
+    "description": "Total count of reviews"
+  },
+  {
+    "name": "reviewCount",
+    "type": "INT64",
+    "mode": "NULLABLE",
+    "description": "Legacy review count alias"
+  },
+  {
+    "name": "in_stock",
+    "type": "BOOL",
+    "mode": "REQUIRED",
+    "description": "Inventory stock flag"
+  },
+  {
+    "name": "imageUrl",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Product visual hardware render URL"
   },
   {
     "name": "updated_at",
     "type": "TIMESTAMP",
     "mode": "REQUIRED",
-    "description": "Timestamp of record last catalog sync"
+    "description": "Record ingestion timestamp"
   }
 ]

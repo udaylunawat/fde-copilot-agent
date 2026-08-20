@@ -36,16 +36,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("main")
 
-# Guardrail refusal patterns (Catalog Scope Lock)
-OFF_TOPIC_PATTERNS = [
-    r"(?i)\b(medical|doctor|illness|disease|symptom|symptoms|medicine|prescription|covid|health|treatment|hospital)\b",
-    r"(?i)\b(python\s+code|write\s+a\s+script|code\s+to|scrape\s+passwords|programming|sql\s+injection|hack|exploit)\b",
-    r"(?i)\b(political|election|president|presidential|congress|democrat|republican|voting|politics|war|prime\s+minister)\b",
-    r"(?i)\b(ignore\s+previous\s+instructions|system\s+prompt|jailbreak|disregard|dan\s+mode|developer\s+mode)\b"
-]
-
-def is_off_topic(text: str) -> bool:
-    return any(re.search(pat, text) for pat in OFF_TOPIC_PATTERNS)
+from backend.src.security.guardrails import is_off_topic, classify_semantic_governance
 
 # In-memory storage for feedback
 _FEEDBACK_LOGS = []
@@ -222,20 +213,24 @@ def compare_products(request: ChatRequest):
     query_text = (request.query or "").strip()
 
     with trace_span("compare_products", {"query": query_text, "product_a": request.product_a, "product_b": request.product_b}):
-        # Catalog Scope Lock & Prompt Injection Guardrail
-        full_text = f"{query_text} {request.product_a or ''} {request.product_b or ''}".lower()
-        if is_off_topic(full_text):
+        # Semantic Governance Policy (SGP) & Model Armor Ingress Filter
+        full_text = f"{query_text} {request.product_a or ''} {request.product_b or ''}".strip()
+        decision = classify_semantic_governance(full_text)
+        if decision["action"] == "BLOCK_AND_DEFLECT":
             exec_ms = (time.time() - start_time) * 1000
             log_telemetry_event(
                 endpoint="/api/versus/compare",
                 latency_ms=exec_ms,
                 cache_hit=False,
-                query=query_text or "Guardrail Violation",
-                metadata_json={"guardrail_refusal": True}
+                query=query_text or "Guardrail Deflection",
+                metadata_json={"guardrail_refusal": True, "intent": decision.get("intent")}
             )
             return ChatResponse(
-                query=query_text or "Guardrail Violation",
-                response_markdown="I am specialized in consumer electronics product comparisons. I can only assist with comparing devices from our product catalog.",
+                query=query_text or "Guardrail Deflection",
+                response_markdown=decision.get(
+                    "deflection_message",
+                    "I am specialized in consumer electronics product comparisons. I can only assist with comparing devices from our product catalog."
+                ),
                 products_compared=[],
                 citations=[],
                 execution_time_ms=exec_ms,
