@@ -1,0 +1,20 @@
+project:
+  name: bestbuy-catalog-agent
+  framework: adk
+  deployment_target: cloud_run
+  cicd_runner: google_cloud_build
+  session_type: in_memory
+  bq_analytics: true
+
+gcp:
+  project_id: bestbuy-catalog-agent
+  region: us-central1
+  service_name: bestbuy-catalog-agent
+  bigquery:
+    dataset: catalog
+    products_table: products
+    telemetry_table: telemetry_logs
+
+evaluation:
+  dataset_dir: tests/evals/datasets
+  config: tests/evals/eval_config.yaml

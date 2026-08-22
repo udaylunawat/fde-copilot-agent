@@ -1,0 +1,274 @@
+{
+  "eval_cases": [
+    {
+      "eval_case_id": "harvested-20260820164915-a17735",
+      "session_id": "test-session-fb",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "iPad Pro 11 vs Samsung Galaxy Tab S9"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      ],
+      "context": [],
+      "rubric_groups": {
+        "comparison_quality_rubrics": {
+          "rubrics": [
+            {
+              "rubric_id": "user_feedback_remediation",
+              "content": {
+                "property": {
+                  "description": "Must resolve original user complaint: 'Accurate comparison'"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "harvest_metadata": {
+        "source": "production_feedback",
+        "timestamp": "2026-08-20T16:49:15.025862+00:00",
+        "original_rating": 1,
+        "feedback_comment": "Accurate comparison"
+      }
+    },
+    {
+      "eval_case_id": "harvested-20260820164915-307c09",
+      "session_id": "session-test-123",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compare iPad Pro and Galaxy Tab S9"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      ],
+      "context": [],
+      "rubric_groups": {
+        "comparison_quality_rubrics": {
+          "rubrics": [
+            {
+              "rubric_id": "user_feedback_remediation",
+              "content": {
+                "property": {
+                  "description": "Must resolve original user complaint: 'Great side-by-side comparison table!'"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "harvest_metadata": {
+        "source": "production_feedback",
+        "timestamp": "2026-08-20T16:49:15.281975+00:00",
+        "original_rating": 1,
+        "feedback_comment": "Great side-by-side comparison table!"
+      }
+    },
+    {
+      "eval_case_id": "harvested-20260820164915-b20b8a",
+      "session_id": "session-test-456",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compare MacBook Pro and Dell XPS"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      ],
+      "context": [],
+      "rubric_groups": {
+        "comparison_quality_rubrics": {
+          "rubrics": [
+            {
+              "rubric_id": "user_feedback_remediation",
+              "content": {
+                "property": {
+                  "description": "Must resolve original user complaint: 'Missing battery life row'"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "harvest_metadata": {
+        "source": "production_feedback",
+        "timestamp": "2026-08-20T16:49:15.295915+00:00",
+        "original_rating": -1,
+        "feedback_comment": "Missing battery life row"
+      }
+    },
+    {
+      "eval_case_id": "harvested-20260820164946-75c7f8",
+      "session_id": "test-session-fb",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "iPad Pro 11 vs Samsung Galaxy Tab S9"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      ],
+      "context": [],
+      "rubric_groups": {
+        "comparison_quality_rubrics": {
+          "rubrics": [
+            {
+              "rubric_id": "user_feedback_remediation",
+              "content": {
+                "property": {
+                  "description": "Must resolve original user complaint: 'Accurate comparison'"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "harvest_metadata": {
+        "source": "production_feedback",
+        "timestamp": "2026-08-20T16:49:46.786430+00:00",
+        "original_rating": 1,
+        "feedback_comment": "Accurate comparison"
+      }
+    },
+    {
+      "eval_case_id": "harvested-20260820164947-ffadbd",
+      "session_id": "session-test-123",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compare iPad Pro and Galaxy Tab S9"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      ],
+      "context": [],
+      "rubric_groups": {
+        "comparison_quality_rubrics": {
+          "rubrics": [
+            {
+              "rubric_id": "user_feedback_remediation",
+              "content": {
+                "property": {
+                  "description": "Must resolve original user complaint: 'Great side-by-side comparison table!'"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "harvest_metadata": {
+        "source": "production_feedback",
+        "timestamp": "2026-08-20T16:49:47.055009+00:00",
+        "original_rating": 1,
+        "feedback_comment": "Great side-by-side comparison table!"
+      }
+    },
+    {
+      "eval_case_id": "harvested-20260820164947-2e713d",
+      "session_id": "session-test-456",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compare MacBook Pro and Dell XPS"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      ],
+      "context": [],
+      "rubric_groups": {
+        "comparison_quality_rubrics": {
+          "rubrics": [
+            {
+              "rubric_id": "user_feedback_remediation",
+              "content": {
+                "property": {
+                  "description": "Must resolve original user complaint: 'Missing battery life row'"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "harvest_metadata": {
+        "source": "production_feedback",
+        "timestamp": "2026-08-20T16:49:47.075171+00:00",
+        "original_rating": -1,
+        "feedback_comment": "Missing battery life row"
+      }
+    }
+  ]
+}

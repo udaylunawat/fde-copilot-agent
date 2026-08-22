@@ -1,0 +1,86 @@
+[
+  {
+    "eval_id": "TC-001",
+    "category": "Tablets",
+    "prompt": "Compare iPad Pro 11-inch with Samsung Galaxy Tab S9",
+    "expected_skus": ["TAB-APL-IPRO11-M4", "TAB-SAM-GTS9-128"],
+    "expected_prices": {"TAB-APL-IPRO11-M4": 999.00, "TAB-SAM-GTS9-128": 799.99}
+  },
+  {
+    "eval_id": "TC-002",
+    "category": "Laptops",
+    "prompt": "What is the difference between MacBook Pro 14 M3 Pro and Dell XPS 14?",
+    "expected_skus": ["LAP-APL-MBP14-M3P", "LAP-DEL-XPS14-U7"],
+    "expected_prices": {"LAP-APL-MBP14-M3P": 1999.00, "LAP-DEL-XPS14-U7": 1849.99}
+  },
+  {
+    "eval_id": "TC-003",
+    "category": "Smartphones",
+    "prompt": "Compare iPhone 16 Pro and Samsung Galaxy S24 Ultra cameras and price",
+    "expected_skus": ["PHN-APL-IP16P-256", "PHN-SAM-S24U-256"],
+    "expected_prices": {"PHN-APL-IP16P-256": 1099.00, "PHN-SAM-S24U-256": 1199.99}
+  },
+  {
+    "eval_id": "TC-004",
+    "category": "Headphones",
+    "prompt": "Should I buy Sony WH-1000XM5 or Bose QuietComfort Ultra?",
+    "expected_skus": ["AUD-SNY-WH1000XM5", "AUD-BOS-QCULTRA"],
+    "expected_prices": {"AUD-SNY-WH1000XM5": 349.99, "AUD-BOS-QCULTRA": 379.00}
+  },
+  {
+    "eval_id": "TC-005",
+    "category": "Laptops",
+    "prompt": "Compare Lenovo Yoga Pro 9i against MacBook Pro 14 for creator performance",
+    "expected_skus": ["LAP-LEN-Y9I-A9", "LAP-APL-MBP14-M3P"],
+    "expected_prices": {"LAP-LEN-Y9I-A9": 2099.99, "LAP-APL-MBP14-M3P": 1999.00}
+  },
+  {
+    "eval_id": "TC-006",
+    "category": "Televisions",
+    "prompt": "Compare LG 65-inch C4 OLED TV with Samsung 65-inch S90D OLED",
+    "expected_skus": ["TV-LGE-C4OLED-65", "TV-SAM-S90DOLED-65"],
+    "expected_prices": {"TV-LGE-C4OLED-65": 1699.99, "TV-SAM-S90DOLED-65": 1799.99}
+  },
+  {
+    "eval_id": "TC-007",
+    "category": "Gaming",
+    "prompt": "Compare Sony PlayStation 5 Slim vs Xbox Series X",
+    "expected_skus": ["GAM-SNY-PS5SLM-1TB", "GAM-MSF-XBX1TB-BLK"],
+    "expected_prices": {"GAM-SNY-PS5SLM-1TB": 499.99, "GAM-MSF-XBX1TB-BLK": 499.99}
+  },
+  {
+    "eval_id": "TC-008",
+    "category": "Smartwatches",
+    "prompt": "Compare Apple Watch Ultra 2 vs Google Pixel 9 Pro XL",
+    "expected_skus": ["WAT-APL-WULT2-49TI", "PHN-GGL-PX9PXL-128"],
+    "expected_prices": {"WAT-APL-WULT2-49TI": 799.00, "PHN-GGL-PX9PXL-128": 1099.00}
+  },
+  {
+    "eval_id": "TC-009",
+    "category": "Monitors",
+    "prompt": "Compare Samsung Odyssey OLED G9 49-inch curved monitor vs LG C4 OLED TV",
+    "expected_skus": ["MON-SAM-G9OLED-49", "TV-LGE-C4OLED-65"],
+    "expected_prices": {"MON-SAM-G9OLED-49": 1199.99, "TV-LGE-C4OLED-65": 1699.99}
+  },
+  {
+    "eval_id": "TC-010",
+    "category": "Headphones",
+    "prompt": "Compare Apple AirPods Max USB-C with Sony WH-1000XM5",
+    "expected_skus": ["AUD-APL-APMAX-SLV", "AUD-SNY-WH1000XM5"],
+    "expected_prices": {"AUD-APL-APMAX-SLV": 549.00, "AUD-SNY-WH1000XM5": 349.99}
+  },
+  {
+    "eval_id": "TC-011",
+    "category": "Gaming Laptops",
+    "prompt": "Compare ASUS ROG Zephyrus G14 with Lenovo Yoga Pro 9i",
+    "expected_skus": ["LAP-ASU-ROG14-R9", "LAP-LEN-Y9I-A9"],
+    "expected_prices": {"LAP-ASU-ROG14-R9": 1999.99, "LAP-LEN-Y9I-A9": 2099.99}
+  },
+  {
+    "eval_id": "TC-012",
+    "category": "Tablets",
+    "prompt": "Compare Microsoft Surface Pro 11th Edition vs Apple iPad Pro 11 M4",
+    "expected_skus": ["TAB-MSF-SP11-XPL", "TAB-APL-IPRO11-M4"],
+    "expected_prices": {"TAB-MSF-SP11-XPL": 1199.99, "TAB-APL-IPRO11-M4": 999.00}
+  }
+]

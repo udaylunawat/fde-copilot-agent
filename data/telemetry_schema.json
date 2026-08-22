@@ -1,0 +1,68 @@
+[
+  {
+    "name": "trace_id",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Unique OpenTelemetry trace identifier"
+  },
+  {
+    "name": "timestamp",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Timestamp of the execution event"
+  },
+  {
+    "name": "endpoint",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "API endpoint invoked (/api/versus/compare, /api/compare, /api/feedback)"
+  },
+  {
+    "name": "query",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Raw user comparison query"
+  },
+  {
+    "name": "products_compared",
+    "type": "STRING",
+    "mode": "REPEATED",
+    "description": "List of product titles or SKUs analyzed"
+  },
+  {
+    "name": "latency_ms",
+    "type": "FLOAT64",
+    "mode": "REQUIRED",
+    "description": "Total execution latency in milliseconds"
+  },
+  {
+    "name": "cache_hit",
+    "type": "BOOLEAN",
+    "mode": "REQUIRED",
+    "description": "Whether response was served from L1 SHA-256 cache"
+  },
+  {
+    "name": "token_count",
+    "type": "INT64",
+    "mode": "NULLABLE",
+    "description": "Estimated prompt and generation token count"
+  },
+  {
+    "name": "rating",
+    "type": "INT64",
+    "mode": "NULLABLE",
+    "description": "Human feedback rating score (1-5, or 1 for up, 0 for down)"
+  },
+  {
+    "name": "comment",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Optional human feedback comment"
+  },
+  {
+    "name": "metadata_json",
+    "type": "JSON",
+    "mode": "NULLABLE",
+    "description": "Structured metadata, model tier, winner badges, and category breakdown"
+  }
+]

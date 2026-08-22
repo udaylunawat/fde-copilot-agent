@@ -1,0 +1,122 @@
+[
+  {
+    "name": "sku",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Unique 7-digit Best Buy SKU identifier"
+  },
+  {
+    "name": "name",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Full commercial retail title"
+  },
+  {
+    "name": "brand",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Manufacturer brand"
+  },
+  {
+    "name": "category_id",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Taxonomy Category Path, e.g. Computers > Laptops"
+  },
+  {
+    "name": "category",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Legacy category alias"
+  },
+  {
+    "name": "price",
+    "type": "NUMERIC",
+    "mode": "REQUIRED",
+    "description": "Current Active Selling Price (USD)"
+  },
+  {
+    "name": "regular_price",
+    "type": "NUMERIC",
+    "mode": "REQUIRED",
+    "description": "MSRP Regular Price (USD)"
+  },
+  {
+    "name": "originalPrice",
+    "type": "NUMERIC",
+    "mode": "NULLABLE",
+    "description": "Legacy original price alias"
+  },
+  {
+    "name": "on_sale",
+    "type": "BOOL",
+    "mode": "REQUIRED",
+    "description": "Promotional active discount flag"
+  },
+  {
+    "name": "short_description",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Marketing bulleted overview"
+  },
+  {
+    "name": "shortDescription",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Legacy short description alias"
+  },
+  {
+    "name": "long_description",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Extended feature breakdown"
+  },
+  {
+    "name": "longDescription",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Legacy long description alias"
+  },
+  {
+    "name": "specifications",
+    "type": "JSON",
+    "mode": "REQUIRED",
+    "description": "Dynamic JSON specifications"
+  },
+  {
+    "name": "rating",
+    "type": "FLOAT64",
+    "mode": "NULLABLE",
+    "description": "Average review rating (0.0 - 5.0)"
+  },
+  {
+    "name": "review_count",
+    "type": "INT64",
+    "mode": "NULLABLE",
+    "description": "Total count of reviews"
+  },
+  {
+    "name": "reviewCount",
+    "type": "INT64",
+    "mode": "NULLABLE",
+    "description": "Legacy review count alias"
+  },
+  {
+    "name": "in_stock",
+    "type": "BOOL",
+    "mode": "REQUIRED",
+    "description": "Inventory stock flag"
+  },
+  {
+    "name": "imageUrl",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Product visual hardware render URL"
+  },
+  {
+    "name": "updated_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Record ingestion timestamp"
+  }
+]
