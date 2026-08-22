@@ -4,7 +4,8 @@ Locust Load Testing Suite for Best Buy Catalog Comparison Agent.
 Simulates 16 to 32 concurrent online shoppers evaluating consumer electronics.
 """
 import random
-from locust import HttpUser, task, between
+
+from locust import HttpUser, between, task
 
 COMPARISON_QUERIES = [
     {"query": "Compare Apple iPad Pro 11-inch M4 with Samsung Galaxy Tab S9"},

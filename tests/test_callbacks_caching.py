@@ -2,21 +2,24 @@
 Tests for ADK Callback Interception, Memory Bank Consolidation, and Multi-Tier Tool Caching.
 Verifies normalized key generation, cache short-circuiting, and TTL expiration.
 """
-import pytest
 import time
-from unittest.mock import MagicMock, AsyncMock
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+
 from backend.src.agent.callbacks import (
+    after_tool_audit,
+    after_tool_callback,
+    before_model_guardrail,
+    before_tool_callback,
+    clear_tool_cache,
+    consolidate_memories_callback,
     generate_cache_key,
     get_tool_cache,
-    set_tool_cache,
-    clear_tool_cache,
-    before_tool_callback,
-    after_tool_callback,
     initialize_comparison_state,
-    before_model_guardrail,
-    after_tool_audit,
-    consolidate_memories_callback
+    set_tool_cache,
 )
+
 
 @pytest.fixture(autouse=True)
 def clean_cache():

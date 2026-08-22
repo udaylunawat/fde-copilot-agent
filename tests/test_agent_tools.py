@@ -2,18 +2,20 @@
 Unit tests for BigQuery catalog_tool.py.
 Verifies parameter handling, filtering, pruning, mock fallbacks, and BigQuery execution.
 """
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
+
+from backend.src.models.schemas import CatalogQueryInput
 from backend.src.tools.catalog_tool import (
-    query_catalog,
-    _query_local_mock,
+    _execute_bigquery_search,
     _find_mock_data_path,
     _load_mock_catalog,
     _prune_product_item,
-    _execute_bigquery_search,
-    _execute_single_product_search
+    _query_local_mock,
+    query_catalog,
 )
-from backend.src.models.schemas import CatalogQueryInput
+
 
 def test_query_catalog_basic():
     """Verify basic search returns matching products."""

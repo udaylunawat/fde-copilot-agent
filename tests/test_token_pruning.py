@@ -5,6 +5,7 @@ from intermediate reasoning turns to reduce prompt token overhead.
 """
 from backend.src.tools.catalog_tool import query_catalog
 
+
 def test_query_catalog_token_pruning_default_false():
     """Verify that include_descriptions defaults to False and prunes marketing descriptions."""
     results = query_catalog(products=["iPad Pro"], include_descriptions=False)

@@ -2,14 +2,16 @@
 Unit tests for Image Generation and Caching Service.
 """
 import os
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
 from backend.src.services.image_service import (
-    slugify_name,
-    get_cached_image_url,
     download_image_from_url,
+    generate_and_cache_product_image,
+    get_cached_image_url,
     search_wikipedia_image,
-    generate_and_cache_product_image
+    slugify_name,
 )
+
 
 def test_slugify_name():
     """Verify title normalization into safe slug string."""

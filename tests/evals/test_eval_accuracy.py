@@ -2,17 +2,19 @@
 Evaluation and Quality Flywheel runner.
 Enforces 100% heuristic spec accuracy and regression gating on golden comparison cases.
 """
-import os
 import json
-import pytest
+import os
+
 from backend.src.config import settings
 
 settings.environment = "testing"
 settings.use_mock_data_fallback = True
 settings.enable_otel_tracing = False
 
-from backend.src.main import app
 from fastapi.testclient import TestClient
+
+from backend.src.main import app
+
 
 def test_heuristic_spec_accuracy():
     """

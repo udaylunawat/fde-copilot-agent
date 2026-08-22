@@ -4,15 +4,16 @@ Verifies database grounding, autocomplete, Versus score calculations,
 advantage bullet extraction, and categorized comparative spec bars.
 """
 import pytest
-from backend.src.tools.catalog_tool import query_catalog
+
 from backend.src.agent.versus_engine import (
-    get_autocomplete_suggestions,
+    build_spec_categories,
     calculate_versus_scores,
     extract_reasons_to_choose,
-    build_spec_categories,
-    generate_versus_comparison
+    generate_versus_comparison,
+    get_autocomplete_suggestions,
 )
-from backend.src.models.schemas import ChatResponse, SpecCategoryGroup
+from backend.src.tools.catalog_tool import query_catalog
+
 
 @pytest.fixture
 def sample_pair():

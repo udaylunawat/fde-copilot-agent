@@ -3,11 +3,11 @@ Guardrail, Safety, Semantic Governance Policy (SGP), and Prompt Injection Tests.
 Verifies off-topic refusal, medical/legal guardrails, prompt injection, transactional deflection, and PII redaction.
 """
 from backend.src.security.guardrails import (
-    is_off_topic,
     classify_semantic_governance,
+    redact_output_pii,
     sanitize_input_model_armor,
-    redact_output_pii
 )
+
 
 def test_scope_lock_medical_refusal(client):
     """Verify medical queries are intercepted with safe refusal."""

@@ -3,11 +3,10 @@ backend/src/agent/callbacks.py
 ADK Lifecycle Callbacks for State Pre-population, Memory Bank Consolidation, Tool Audits,
 and Multi-Tier Deterministic Caching.
 """
-import time
-import logging
-from typing import Any, Optional, Dict, Tuple
-
 import hashlib
+import logging
+import time
+from typing import Any, Dict, Optional, Tuple
 
 logger = logging.getLogger("adk.callbacks")
 

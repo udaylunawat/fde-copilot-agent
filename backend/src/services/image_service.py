@@ -2,13 +2,14 @@
 Image Generation & Caching Service for Matchup Product Comparison Engine.
 Generates photorealistic AMOLED hardware renders on-the-fly via Gemini/Imagen and caches to disk.
 """
-import os
-import re
 import json
 import logging
-import urllib.request
+import os
+import re
 import urllib.parse
+import urllib.request
 from typing import Optional
+
 from backend.src.config import settings
 
 logger = logging.getLogger("image_service")
@@ -42,13 +43,13 @@ def get_cached_image_url(product_name: str) -> Optional[str]:
     slug = slugify_name(product_name)
     if settings.environment in ("testing", "test"):
         return f"/images/{slug}.jpg"
-    
+
     # Direct file check
     for ext in [".jpg", ".png", ".webp", ".jpeg"]:
         target_file = os.path.join(STATIC_IMG_DIR, f"{slug}{ext}")
         if os.path.exists(target_file) and os.path.getsize(target_file) > 1000:
             return f"/images/{slug}{ext}"
-    
+
     # Prefix / family mapping
     if "iphone-15" in slug:
         return "/images/apple-iphone-15.jpg"
@@ -75,7 +76,7 @@ def download_image_from_url(url: str, target_path: str) -> bool:
     """Downloads image bytes and saves to target path with validation."""
     try:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with urllib.request.urlopen(req, timeout=8) as resp:  # nosec B310
             data = resp.read()
             if len(data) > 3000:
                 with open(target_path, "wb") as f:
@@ -93,7 +94,7 @@ def search_wikipedia_image(product_name: str) -> Optional[str]:
     url = f"https://en.wikipedia.org/w/api.php?action=query&titles={urllib.parse.quote(query_title)}&prop=pageimages&format=json&pithumbsize=1000"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
             data = json.loads(resp.read().decode())
         pages = data.get("query", {}).get("pages", {})
         for pid, page in pages.items():

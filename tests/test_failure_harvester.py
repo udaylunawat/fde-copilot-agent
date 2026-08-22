@@ -2,11 +2,11 @@
 tests/test_failure_harvester.py
 Unit tests for the Failure Harvester and PII sanitization engine.
 """
-import os
 import shutil
 import tempfile
-import pytest
+
 from backend.src.observability.failure_harvester import FailureHarvester, sanitize_pii
+
 
 def test_sanitize_pii_removes_sensitive_data():
     raw_text = "Contact customer at john.doe@example.com or call +1 (555) 123-4567 regarding order with card 4111-2222-3333-4444 and ssn 123-45-6789."

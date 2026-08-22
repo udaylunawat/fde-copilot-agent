@@ -2,8 +2,8 @@
 tests/evals/test_loss_analyzer.py
 Unit tests for the Automatic Loss Analyzer failure clustering engine.
 """
-import pytest
 from tests.evals.loss_analyzer import LossAnalyzer
+
 
 def test_loss_analyzer_all_passing():
     analyzer = LossAnalyzer()

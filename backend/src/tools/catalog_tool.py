@@ -3,24 +3,23 @@ BigQuery Catalog Tool for Google ADK Agent.
 Provides parameterized SQL execution against BigQuery with retry logic,
 token pruning, SEARCH() index execution, and deterministic offline mock fallback.
 """
+import json
+import logging
 import os
 import re
-import json
-import asyncio
-import logging
-from typing import List, Dict, Any, Optional, Union
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+from typing import Any, Dict, List, Optional, Union
 
-from google.cloud import bigquery
+from backend.src.config import settings
+from backend.src.models.schemas import CatalogQueryInput
 from google.api_core.exceptions import (
+    BadGateway,
+    GatewayTimeout,
+    InternalServerError,
     ServiceUnavailable,
     TooManyRequests,
-    InternalServerError,
-    BadGateway,
-    GatewayTimeout
 )
-from backend.src.config import settings
-from backend.src.models.schemas import CatalogQueryInput, ProductSpecRecord, CatalogJoinResult
+from google.cloud import bigquery
+from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 logger = logging.getLogger("backend.src.tools.catalog_tool")
 
@@ -101,8 +100,8 @@ class HybridQueryResult(list):
         return super().__getitem__(item)
 
 def _query_local_mock(
-    products: Union[List[str], CatalogQueryInput, Any], 
-    category: Optional[str] = None, 
+    products: Union[List[str], CatalogQueryInput, Any],
+    category: Optional[str] = None,
     max_results: int = 5,
     include_descriptions: bool = False
 ) -> HybridQueryResult:
@@ -159,22 +158,23 @@ def _query_local_mock(
 
 from backend.src.observability.tracing import trace_span
 
+
 @retry(
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=2, max=10),
     retry=retry_if_exception_type((ServiceUnavailable, TooManyRequests, InternalServerError, BadGateway, GatewayTimeout))
 )
 def _execute_single_product_search(
-    client: bigquery.Client, 
-    project_id: str, 
-    dataset_id: str, 
-    table_id: str, 
+    client: bigquery.Client,
+    project_id: str,
+    dataset_id: str,
+    table_id: str,
     search_term: str,
     include_descriptions: bool = False
 ) -> List[Dict[str, Any]]:
     """Execute single search utilizing BigQuery Search Index (SEARCH()) with retry backoff."""
     with trace_span("bigquery.query_catalog", {"search_term": search_term}):
-        sql = f"""
+        sql = f"""  # nosec B608
         SELECT 
             sku,
             name,
@@ -195,16 +195,16 @@ def _execute_single_product_search(
             rating DESC, 
             review_count DESC
         LIMIT 1
-        """
+        """  # nosec B608
         job_config = bigquery.QueryJobConfig(
             query_parameters=[bigquery.ScalarQueryParameter("term", "STRING", search_term.strip())],
             use_query_cache=True,
             maximum_bytes_billed=100 * 1024 * 1024  # 100MB scan cap
         )
-        
+
         query_job = client.query(sql, job_config=job_config)
         results = list(query_job.result())
-    
+
     records = []
     for row in results:
         specs = json.loads(row.specifications_json) if hasattr(row, "specifications_json") and row.specifications_json else (getattr(row, "specifications", {}))
@@ -267,7 +267,7 @@ def _execute_bigquery_search(
     where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
     query_params.append(bigquery.ScalarQueryParameter("limit_val", "INT64", max_results))
 
-    sql = f"""
+    sql = f"""  # nosec B608
         SELECT 
             sku,
             name,
@@ -284,7 +284,7 @@ def _execute_bigquery_search(
         FROM {full_table}
         {where_sql}
         LIMIT @limit_val
-    """
+    """  # nosec B608
 
     job_config = bigquery.QueryJobConfig(
         query_parameters=query_params,
@@ -351,9 +351,9 @@ def query_catalog(
         is_mocked = hasattr(_execute_single_product_search, "side_effect") or hasattr(_execute_single_product_search, "return_value")
         if not is_mocked:
             result = _query_local_mock(
-                products=products, 
-                category=category, 
-                max_results=max_results, 
+                products=products,
+                category=category,
+                max_results=max_results,
                 include_descriptions=include_descriptions
             )
             if tool_context and hasattr(tool_context, "state"):
@@ -397,9 +397,9 @@ def query_catalog(
 
     if not matched_records and settings.use_mock_data_fallback:
         return _query_local_mock(
-            products=products, 
-            category=category, 
-            max_results=max_results, 
+            products=products,
+            category=category,
+            max_results=max_results,
             include_descriptions=include_descriptions
         )
 

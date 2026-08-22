@@ -5,13 +5,13 @@ Extracts negative customer feedback and anomalous interactions from live traffic
 sanitizes PII, and automatically curates them into canonical ADK EvalCase datasets
 for the offline Quality Flywheel loop.
 """
+import json
+import logging
 import os
 import re
-import json
 import uuid
-import logging
 from datetime import datetime, timezone
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ class FailureHarvester:
             # Default to tests/evals/datasets/ relative to repository root
             base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
             self.output_dir = os.path.join(base_dir, "tests", "evals", "datasets")
-        
+
         os.makedirs(self.output_dir, exist_ok=True)
         self.harvested_file = os.path.join(self.output_dir, "harvested_failures.json")
 
@@ -63,7 +63,7 @@ class FailureHarvester:
         and serializes it into an EvalCase if qualified.
         """
         is_negative = rating <= 2 or (feedback_comment and any(w in feedback_comment.lower() for w in ["wrong", "bad", "hallucination", "missing", "incorrect", "slow"]))
-        
+
         if not is_negative:
             return None
 
@@ -135,7 +135,7 @@ class FailureHarvester:
         payload = {"eval_cases": current_data}
         with open(self.harvested_file, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
-        
+
         logger.info(f"Harvested production failure case saved to {self.harvested_file} (Total cases: {len(current_data)})")
 
     def get_harvested_cases(self) -> List[Dict[str, Any]]:

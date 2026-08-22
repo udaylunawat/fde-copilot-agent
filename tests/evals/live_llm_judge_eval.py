@@ -3,17 +3,17 @@
 Live LLM-as-a-Judge Evaluation Runner using Gemini 3.7 Flash.
 Evaluates agent response Faithfulness, Completeness, and Grounding against Golden Dataset.
 """
-import os
-import sys
 import json
 import logging
-from typing import Dict, Any
+import os
+import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from fastapi.testclient import TestClient
-from backend.src.main import app
+
 from backend.src.config import settings
+from backend.src.main import app
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 

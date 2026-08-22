@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-import time
+import os
 import statistics
 import sys
-import os
+import time
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from fastapi.testclient import TestClient
+
 from backend.src.main import app
 
 client = TestClient(app)

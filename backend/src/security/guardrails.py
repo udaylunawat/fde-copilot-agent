@@ -2,9 +2,9 @@
 backend/src/security/guardrails.py
 Enterprise Security Guardrails, Semantic Governance Policy (SGP), and Model Armor emulation.
 """
-import re
 import logging
-from typing import Dict, Any, List, Optional
+import re
+from typing import Any, Dict, List
 
 logger = logging.getLogger("security.guardrails")
 

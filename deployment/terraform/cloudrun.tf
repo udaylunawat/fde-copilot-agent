@@ -70,8 +70,9 @@ resource "google_cloud_run_v2_service" "catalog_agent_service" {
   ]
 }
 
-# Allow unauthenticated invocations for demo web UI (or protect with IAP in enterprise)
+# Optional public ingress (defaults to false for enterprise Zero-Trust, authorized via Discovery Engine SA)
 resource "google_cloud_run_v2_service_iam_member" "public_access" {
+  count    = var.enable_public_ingress ? 1 : 0
   project  = var.project_id
   location = var.region
   name     = google_cloud_run_v2_service.catalog_agent_service.name

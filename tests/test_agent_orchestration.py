@@ -1,5 +1,9 @@
-import pytest
-from backend.src.agent.catalog_agent import root_agent, catalog_query_agent, comparison_synthesizer_agent
+from backend.src.agent.catalog_agent import (
+    catalog_query_agent,
+    comparison_synthesizer_agent,
+    root_agent,
+)
+
 
 def test_agent_graph_hierarchy():
     assert root_agent.name in ("catalog_coordinator_agent", "bestbuy_catalog_agent")

@@ -3,7 +3,9 @@ Configuration management for Best Buy Catalog Comparison Agent.
 Loads settings from environment variables and GCP Secret Manager.
 """
 import os
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -15,6 +17,7 @@ class Settings(BaseSettings):
     # Application & Environment
     app_name: str = "Best Buy Catalog Comparison Agent"
     app_version: str = "1.0.0"
+    agent_mode: str = os.getenv("AGENT_MODE", "enterprise")
     environment: str = os.getenv("ENVIRONMENT", "development")
     debug: bool = os.getenv("DEBUG", "false").lower() == "true"
     port: int = int(os.getenv("PORT", "8080"))

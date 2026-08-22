@@ -3,8 +3,8 @@ tests/evals/loss_analyzer.py
 Automatic Loss Analysis & Failure Clustering Engine for GEAP L300 Quality Flywheel.
 Clusters eval failures by root-cause category and provides actionable engineering remediations.
 """
-from typing import List, Dict, Any
 from collections import defaultdict
+from typing import Any
 
 
 class LossAnalyzer:
@@ -35,7 +35,7 @@ class LossAnalyzer:
         }
     }
 
-    def analyze_results(self, eval_cases: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def analyze_results(self, eval_cases: list[dict[str, Any]]) -> dict[str, Any]:
         """
         Processes a list of evaluation case results, categorizing failures and generating cluster aggregates.
         """

@@ -2,14 +2,14 @@
 Live LLM-as-a-Judge Semantic Evaluation Runner (L300 Module 3 Alignment).
 Uses GEMINI_API_KEY to evaluate Faithfulness, Completeness, and Verdict Quality.
 """
-import os
 import json
 import logging
-import pytest
+import os
+
 from fastapi.testclient import TestClient
 
-from backend.src.main import app
 from backend.src.config import settings
+from backend.src.main import app
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +116,7 @@ def test_live_llm_as_judge_golden_eval():
     avg_faithfulness = sum(faithfulness_scores) / len(faithfulness_scores)
     avg_completeness = sum(completeness_scores) / len(completeness_scores)
 
-    print(f"\n[LLM-Judge Evaluation Results]")
+    print("\n[LLM-Judge Evaluation Results]")
     print(f"Average Faithfulness Score: {avg_faithfulness:.2f} / 5.0")
     print(f"Average Completeness Score: {avg_completeness:.2f} / 5.0")
 

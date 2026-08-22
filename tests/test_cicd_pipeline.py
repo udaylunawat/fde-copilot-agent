@@ -1,5 +1,5 @@
-import pytest
 from scripts.verify_eval_gate import evaluate_regression_delta
+
 
 def test_verify_eval_gate_pass():
     baseline = {"summary": {"exact_match_metric": {"mean": 1.0}, "multi_turn_task_success": {"mean": 0.98}}}

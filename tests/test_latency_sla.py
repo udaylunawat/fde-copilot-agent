@@ -3,8 +3,11 @@ Automated SLA Regression Gate for Query Latency.
 Asserts that p95 response time for comparisons is strictly <= 3.0 seconds (3000ms).
 """
 import time
+
 from fastapi.testclient import TestClient
+
 from backend.src.main import app
+
 
 def test_query_latency_p95_sla():
     """Verify that p95 response latency is under 3.0s as required by North Star metrics."""

@@ -4,44 +4,47 @@ Combines 100% database-grounded hardware specifications with
 Gemini 3.6 Flash High intelligence for Versus score calculations,
 advantage bullet extraction, comparative visual bars, and persona recommendations.
 """
+import json
+import logging
 import os
 import re
 import time
-import json
-import logging
-from typing import List, Dict, Any, Tuple, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from backend.src.config import settings
-from backend.src.tools.catalog_tool import query_catalog, _load_mock_catalog
 from backend.src.models.schemas import (
-    VersusProductCard,
-    VersusScoreBreakdown,
-    ComparativeSpecItem,
-    SpecCategoryGroup,
-    VersusVerdict,
-    CitationSource,
     ChatResponse,
+    CitationSource,
+    ComparativeSpecItem,
     ForkAdvantage,
     RadarPoint,
     ReceiptFact,
     RulingChip,
     RulingPayload,
-    TableDiffRow
+    SpecCategoryGroup,
+    TableDiffRow,
+    VersusProductCard,
+    VersusScoreBreakdown,
+    VersusVerdict,
 )
-from backend.src.services.image_service import get_cached_image_url, generate_and_cache_product_image
+from backend.src.services.image_service import (
+    generate_and_cache_product_image,
+    get_cached_image_url,
+)
+from backend.src.tools.catalog_tool import _load_mock_catalog, query_catalog
 
 logger = logging.getLogger("versus_engine")
 
 def get_autocomplete_suggestions(query: str, limit: int = 10) -> List[Dict[str, Any]]:
     """Retrieve fast typeahead suggestions from the grounded catalog database."""
     catalog = _load_mock_catalog()
-    
+
     def _format_item(item):
         specs = item.get("specifications", {})
         disp = str(specs.get("display", ""))
         proc = str(specs.get("processor", ""))
         stor = str(specs.get("storage", ""))
-        
+
         snippet_parts = []
         if "oled" in disp.lower():
             snippet_parts.append("OLED")
@@ -49,16 +52,16 @@ def get_autocomplete_suggestions(query: str, limit: int = 10) -> List[Dict[str, 
             snippet_parts.append("Liquid Retina")
         elif "4k" in disp.lower():
             snippet_parts.append("4K OLED")
-            
+
         if proc:
             proc_clean = proc.split("(")[0].strip()
             snippet_parts.append(proc_clean)
         if stor:
             snippet_parts.append(stor.split()[0])
-            
+
         snippet = " • ".join(snippet_parts) if snippet_parts else item.get("category", "")
         img_url = item.get("imageUrl") or get_cached_image_url(item.get("name", ""))
-        
+
         return {
             "sku": item.get("sku"),
             "name": item.get("name"),
@@ -74,21 +77,21 @@ def get_autocomplete_suggestions(query: str, limit: int = 10) -> List[Dict[str, 
 
     if not query or len(query.strip()) < 1:
         return [_format_item(item) for item in catalog[:limit]]
-    
+
     q = query.lower().strip()
     matches = []
-    
+
     for item in catalog:
         name = item.get("name", "").lower()
         brand = item.get("brand", "").lower()
         cat = item.get("category", "").lower()
         sku = str(item.get("sku", "")).lower()
-        
+
         if q in name or q in brand or q in cat or q in sku:
             matches.append(_format_item(item))
             if len(matches) >= limit:
                 break
-                
+
     return matches
 
 
@@ -455,7 +458,7 @@ def build_spec_categories(prod_a: Dict[str, Any], prod_b: Dict[str, Any]) -> Lis
     w_a_g = float(w_a_raw) if w_a_raw is not None else 171.0
     w_b_raw = _extract_number(w_b_val[w_b_val.find("("):]) if "(" in w_b_val else _extract_number(w_b_val)
     w_b_g = float(w_b_raw) if w_b_raw is not None else 169.0
-    
+
     wr_a = "Waterproof (IP68)" if "water" in str(specs_a).lower() else "Standard"
     wr_b = "Waterproof (IP68)" if "water" in str(specs_b).lower() else "Standard"
     des_items.append(ComparativeSpecItem(name="Water resistance", val_a=wr_a, val_b=wr_b, winner="tie", is_different=(wr_a != wr_b)))
@@ -467,7 +470,7 @@ def build_spec_categories(prod_a: Dict[str, Any], prod_b: Dict[str, Any]) -> Lis
     des_items.append(ComparativeSpecItem(name="Ingress Protection (IP) rating", val_a="IP68", val_b="IP68", winner="tie", is_different=False))
     des_items.append(ComparativeSpecItem(name="Fall reliability class", val_a="C", val_b="B", winner="b", is_different=True))
     des_items.append(ComparativeSpecItem(name="Is dust resistant", val_a="● Yes", val_b="● Yes", winner="tie", is_different=False))
-    
+
     wins_des_b = sum(1 for s in des_items if s.winner == "b")
     wins_des_a = sum(1 for s in des_items if s.winner == "a")
     des_winner_side = "b" if wins_des_b > wins_des_a else ("a" if wins_des_a > wins_des_b else "tie")
@@ -485,14 +488,14 @@ def build_spec_categories(prod_a: Dict[str, Any], prod_b: Dict[str, Any]) -> Lis
     val_b = str(specs_b.get("display", "6.1-inch Super Retina XDR OLED"))
     size_a = _extract_number(val_a) or 6.1
     size_b = _extract_number(val_b) or 6.1
-    
+
     disp_items.append(ComparativeSpecItem(name="Display type", val_a="OLED/AMOLED", val_b="OLED/AMOLED", winner="tie", is_different=False))
     disp_items.append(ComparativeSpecItem(name="Screen size", val_a=f"{size_a}\"", val_b=f"{size_b}\"", num_a=size_a, num_b=size_b, unit="\"", higher_is_better=True, winner="tie" if size_a == size_b else ("a" if size_a > size_b else "b"), is_different=(size_a != size_b)))
     disp_items.append(ComparativeSpecItem(name="Pixel density", val_a="460 ppi", val_b="460 ppi", num_a=460.0, num_b=460.0, unit="ppi", higher_is_better=True, winner="tie", is_different=False))
     disp_items.append(ComparativeSpecItem(name="Resolution", val_a="2556 x 1179 px", val_b="2556 x 1179 px", winner="tie", is_different=False))
     disp_items.append(ComparativeSpecItem(name="Refresh rate", val_a="60 Hz", val_b="60 Hz", winner="tie", is_different=False))
     disp_items.append(ComparativeSpecItem(name="Brightness (typical)", val_a="1,000 nits", val_b="800 nits", num_a=1000.0, num_b=800.0, unit="nits", higher_is_better=True, winner="a", is_different=True))
-    
+
     has_glass_a = "damage_resistant_glass" in specs_a or "ceramic" in val_a.lower()
     has_glass_b = "damage_resistant_glass" in specs_b
     disp_items.append(ComparativeSpecItem(name="Has branded damage-resistant glass", val_a="● Ceramic Shield" if has_glass_a else "○ No", val_b="● Ceramic Shield" if has_glass_b else "○ No", winner="a" if has_glass_a and not has_glass_b else ("b" if has_glass_b and not has_glass_a else "tie"), is_different=(has_glass_a != has_glass_b)))
@@ -644,14 +647,14 @@ def synthesize_gemini_verdict(prod_a: Dict[str, Any], prod_b: Dict[str, Any], qu
     name_b = prod_b.get("name", "Product B")
     price_a = float(prod_a.get("price", 0.0))
     price_b = float(prod_b.get("price", 0.0))
-    
+
     api_key = settings.gemini_api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
 
     if api_key and settings.environment == "production" and not api_key.startswith("dummy"):
         try:
             from google import genai
             from google.genai import types
-            
+
             client = genai.Client(api_key=api_key)
             prompt = f"""
 You are the Versus.com Lead Hardware Evaluation Engine.
@@ -701,7 +704,7 @@ Generate a crisp, objective Versus.com verdict strictly matching this JSON forma
     delta_price = abs(price_a - price_b)
     cheaper_prod = name_a if price_a < price_b else name_b
     pricier_prod = name_b if price_a < price_b else name_a
-    
+
     exec_summary = (
         f"The {name_a} and {name_b} target distinct user priorities. "
         f"While {pricier_prod} focuses on uncompromising processing throughput and premium hardware features, "
@@ -731,13 +734,13 @@ def _build_markdown_fallback(prod_a: VersusProductCard, prod_b: VersusProductCar
     """Constructs the standard Markdown matrix output for backward compatibility."""
     headers = ["Feature / Spec", prod_a.name[:30] + "...", prod_b.name[:30] + "..."]
     separator = [":---", ":---", ":---"]
-    
+
     rows = []
     rows.append(["**Versus Score**", f"🏆 **{prod_a.versus_score}/100**" if prod_a.is_winner else f"{prod_a.versus_score}/100", f"🏆 **{prod_b.versus_score}/100**" if prod_b.is_winner else f"{prod_b.versus_score}/100"])
     rows.append(["**Price**", f"${prod_a.price:,.2f}", f"${prod_b.price:,.2f}"])
     rows.append(["**Brand**", prod_a.brand, prod_b.brand])
     rows.append(["**Category**", prod_a.category, prod_b.category])
-    
+
     for g in spec_groups:
         for s in g.specs:
             rows.append([f"**{s.name}**", s.val_a, s.val_b])
@@ -808,7 +811,7 @@ def compute_fork_advantages(prod_a: Dict[str, Any], prod_b: Dict[str, Any]) -> T
     """Generates structured advantage records for the two side-by-side cards in THE FORK."""
     specs_a = prod_a.get("specifications", {}) or {}
     specs_b = prod_b.get("specifications", {}) or {}
-    
+
     fork_a = []
     fork_b = []
 
@@ -1038,7 +1041,7 @@ def compute_ruling_payload(prod_a: Dict[str, Any], prod_b: Dict[str, Any], winne
     """
     name_a = clean_title(prod_a.get("name", "Product A"))
     name_b = clean_title(prod_b.get("name", "Product B"))
-    
+
     if winner_side == "a":
         win_name = name_a
         lose_name = name_b
@@ -1257,7 +1260,7 @@ def compute_table_diffs(prod_a: Dict[str, Any], prod_b: Dict[str, Any]) -> List[
     # CPU speed
     proc_a = str(specs_a.get("processor", ""))
     proc_b = str(specs_b.get("processor", ""))
-    
+
     def _clean_clock(proc_text, fallback):
         m = re.search(r"\(([^,)]*GHz[^,)]*)", proc_text)
         if m:
@@ -1366,10 +1369,10 @@ def generate_versus_comparison(product_a_name: str, product_b_name: str, query: 
     End-to-end grounded comparison workflow for MATCHUP.
     """
     start_time = time.time()
-    
+
     clean_a = clean_search_term(product_a_name)
     clean_b = clean_search_term(product_b_name)
-    
+
     # Retrieve products from database
     results_a = query_catalog(products=[clean_a], max_results=3, include_descriptions=True) if clean_a else []
     results_b = query_catalog(products=[clean_b], max_results=3, include_descriptions=True) if clean_b else []
@@ -1397,7 +1400,7 @@ def generate_versus_comparison(product_a_name: str, product_b_name: str, query: 
 
     # Versus Score Calculation
     score_a, score_b, breakdown_a, breakdown_b = calculate_versus_scores(raw_a, raw_b)
-    
+
     # 1-to-1 Matchup Enhancements
     radar_data = compute_radar_chart(raw_a, raw_b, breakdown_a, breakdown_b)
     fork_a, fork_b = compute_fork_advantages(raw_a, raw_b)
@@ -1408,7 +1411,7 @@ def generate_versus_comparison(product_a_name: str, product_b_name: str, query: 
     diff_wins_b = sum(1 for r in table_diff_data if r.winner_type == "b")
     spec_winner_side = "b" if diff_wins_b >= diff_wins_a else "a"
     overall_winner = raw_b.get("name") if spec_winner_side == "b" else raw_a.get("name")
-    
+
     is_a_winner = score_a > score_b
     is_b_winner = score_b > score_a
 
@@ -1482,7 +1485,7 @@ def generate_versus_comparison(product_a_name: str, product_b_name: str, query: 
 
     # Markdown Fallback
     md_output = _build_markdown_fallback(card_a, card_b, spec_groups, verdict)
-    
+
     elapsed_ms = (time.time() - start_time) * 1000
 
     return ChatResponse(

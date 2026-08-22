@@ -1,16 +1,18 @@
 """
 Pytest configuration and test fixtures for Best Buy Catalog Agent tests.
 """
-import sys
 import os
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
 
 # Ensure root directory is on Python path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from backend.src.main import app
 from backend.src.config import settings
+from backend.src.main import app
+
 
 @pytest.fixture(autouse=True)
 def set_test_env():

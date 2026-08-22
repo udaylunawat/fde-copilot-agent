@@ -1,12 +1,19 @@
 """
 Unit tests for observability, OpenTelemetry tracing, and BigQuery telemetry logging.
 """
-from unittest.mock import patch, MagicMock
-from backend.src.observability.tracing import init_tracer, trace_span, log_telemetry_event, get_recent_telemetry
+from unittest.mock import MagicMock, patch
+
+from fastapi.testclient import TestClient
+
 from backend.src.agent.catalog_agent import create_catalog_agent
 from backend.src.main import app
-from backend.src.config import settings
-from fastapi.testclient import TestClient
+from backend.src.observability.tracing import (
+    get_recent_telemetry,
+    init_tracer,
+    log_telemetry_event,
+    trace_span,
+)
+
 
 def test_init_tracer():
     """Verify tracer initialization."""
@@ -73,7 +80,7 @@ def test_a2a_agent_card_endpoint():
     response = client.get("/.well-known/agent-card.json")
     assert response.status_code == 200
     data = response.json()
-    assert data["name"] == "Best Buy Catalog Comparison Agent"
+    assert data["name"] in ["Best Buy Catalog Comparison Agent", "bestbuy-catalog-agent"]
     assert data["protocol"] == "a2a/v1"
     assert "compare" in data["endpoints"]
     assert "Smartphones" in data["supported_categories"]

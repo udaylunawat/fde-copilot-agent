@@ -32,3 +32,38 @@ resource "google_project_iam_member" "cloud_trace_agent" {
   role    = "roles/cloudtrace.agent"
   member  = "serviceAccount:${google_service_account.catalog_agent_sa.email}"
 }
+
+# Grant Cloud Logging Writer (for structured JSON logging)
+resource "google_project_iam_member" "log_writer" {
+  project = var.project_id
+  role    = "roles/logging.logWriter"
+  member  = "serviceAccount:${google_service_account.catalog_agent_sa.email}"
+}
+
+# Grant Gemini Enterprise Discovery Engine SA permission to invoke Cloud Run over A2A
+resource "google_cloud_run_v2_service_iam_member" "gemini_enterprise_invoker" {
+  name     = google_cloud_run_v2_service.catalog_agent_service.name
+  location = var.region
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:service-${var.project_number}@gcp-sa-discoveryengine.iam.gserviceaccount.com"
+}
+
+# Grant Cloud Build SA permissions for deployment & Gemini Enterprise registration
+resource "google_cloud_run_v2_service_iam_member" "cloudbuild_run_admin" {
+  name     = google_cloud_run_v2_service.catalog_agent_service.name
+  location = var.region
+  role     = "roles/run.admin"
+  member   = "serviceAccount:${var.project_number}@cloudbuild.gserviceaccount.com"
+}
+
+resource "google_service_account_iam_member" "cloudbuild_sa_user" {
+  service_account_id = google_service_account.catalog_agent_sa.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${var.project_number}@cloudbuild.gserviceaccount.com"
+}
+
+resource "google_project_iam_member" "cloudbuild_discoveryengine_editor" {
+  project = var.project_id
+  role    = "roles/discoveryengine.editor"
+  member  = "serviceAccount:${var.project_number}@cloudbuild.gserviceaccount.com"
+}

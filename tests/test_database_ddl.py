@@ -1,6 +1,6 @@
 import json
 import os
-import pytest
+
 
 def test_bigquery_schema_definition():
     schema_path = os.path.join(os.path.dirname(__file__), "..", "data", "schema.json")

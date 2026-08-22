@@ -3,9 +3,9 @@ tests/evals/test_synthetic_eval.py
 Runs automated multi-turn and persona evaluation across synthetic scenarios.
 Validates attribute coverage, spec faithfulness, and zero pricing hallucination.
 """
-import os
 import json
-import pytest
+import os
+
 from fastapi.testclient import TestClient
 
 from backend.src.config import settings
@@ -15,7 +15,11 @@ settings.use_mock_data_fallback = True
 settings.enable_otel_tracing = False
 
 from backend.src.main import app
-from tests.evals.metrics import evaluate_spec_faithfulness, evaluate_attribute_coverage, evaluate_schema_compliance
+from tests.evals.metrics import (
+    evaluate_attribute_coverage,
+    evaluate_schema_compliance,
+    evaluate_spec_faithfulness,
+)
 
 
 def test_synthetic_scenarios_evaluation():

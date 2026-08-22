@@ -2,8 +2,10 @@
 Pydantic schemas and interface contracts for Catalog Agent, GEAP ADK 2.0 & Versus Comparison Engine.
 Enforces contract-first design, type safety, task delegation schemas, and structured output.
 """
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field, field_validator
+
 
 class ComparisonRequest(BaseModel):
     """Client input payload received by the Agent Gateway / API."""
@@ -233,7 +235,7 @@ class FeedbackRequest(BaseModel):
     """Incoming user feedback for Human-in-the-Loop quality tracking."""
     session_id: str = Field(..., description="Session ID associated with the query")
     query: str = Field(..., min_length=3, description="Original user query")
-    rating: int = Field(..., ge=-1, le=1, description="Customer satisfaction rating: 1 for thumbs up, -1 for thumbs down")
+    rating: int = Field(..., ge=1, le=5, description="Customer satisfaction rating: 1 to 5 stars")
     comment: Optional[str] = Field(default=None, max_length=500, description="Optional user feedback comment")
 
 class FeedbackResponse(BaseModel):

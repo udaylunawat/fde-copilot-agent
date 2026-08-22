@@ -2,13 +2,13 @@
 OpenTelemetry, Google Cloud Trace, and BigQuery Telemetry logging for Catalog Agent.
 Profiles latency across tool calls, BigQuery queries, and LLM reasoning steps.
 """
-import os
 import json
-import uuid
 import logging
-from datetime import datetime, timezone
+import os
+import uuid
 from contextlib import contextmanager
-from typing import Generator, List, Dict, Any, Optional
+from datetime import datetime, timezone
+from typing import Any, Dict, Generator, List, Optional
 
 from backend.src.config import settings
 
@@ -68,7 +68,7 @@ def trace_span(name: str, attributes: dict = None) -> Generator:
             span.set_attribute("gen_ai.system", "gemini")
             span.set_attribute("gen_ai.agent.name", settings.otel_service_name)
             span.set_attribute("gen_ai.request.model", settings.gemini_model)
-            
+
             if attributes:
                 for k, v in attributes.items():
                     if k in ("query", "prompt"):
@@ -114,7 +114,7 @@ def log_telemetry_event(
         "comment": comment,
         "metadata_json": metadata_json or {}
     }
-    
+
     # Store in memory buffer (capped at 500 events)
     _telemetry_events.append(event)
     if len(_telemetry_events) > 500:

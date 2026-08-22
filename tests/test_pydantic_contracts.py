@@ -1,14 +1,5 @@
-import pytest
-from backend.src.models.schemas import (
-    ComparisonRequest,
-    ProductSpecRecord,
-    CatalogJoinResult,
-    VersusScoreBreakdown,
-    RadarPoint,
-    VersusVerdict,
-    VerificationResult,
-    ChatResponse
-)
+from backend.src.models.schemas import CatalogJoinResult, ProductSpecRecord, RadarPoint
+
 
 def test_product_spec_record_validation():
     data = {

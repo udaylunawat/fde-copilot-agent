@@ -3,23 +3,21 @@ backend/src/agent/catalog_agent.py
 Google ADK 2.0 Multi-Agent Task Delegation Architecture with mode='single_turn' and PreloadMemoryTool.
 Defines CatalogQueryAgent, ComparisonSynthesizerAgent, CatalogCoordinatorAgent, and CatalogAgent (SEAM-4).
 """
-import os
 import logging
-from typing import Optional, Any, List
+from typing import Any, List, Optional
 
-from backend.src.config import settings
+from backend.src.agent.callbacks import (
+    after_tool_audit,
+    before_model_guardrail,
+    consolidate_memories_callback,
+    initialize_comparison_state,
+)
 from backend.src.agent.prompts import (
+    COORDINATOR_INSTRUCTION,
     QUERY_AGENT_INSTRUCTION,
     SYNTHESIZER_INSTRUCTION,
-    COORDINATOR_INSTRUCTION,
-    SYSTEM_INSTRUCTION
 )
-from backend.src.agent.callbacks import (
-    initialize_comparison_state,
-    before_model_guardrail,
-    after_tool_audit,
-    consolidate_memories_callback
-)
+from backend.src.config import settings
 from backend.src.models.schemas import ComparisonMatrixOutput
 from backend.src.tools.catalog_tool import query_catalog
 

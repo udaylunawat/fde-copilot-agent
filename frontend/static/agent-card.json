@@ -6,6 +6,7 @@
   "endpoints": {
     "compare": "/api/compare",
     "versus": "/api/versus/compare",
+    "chat": "/api/chat",
     "suggestions": "/api/suggestions",
     "products": "/api/products",
     "feedback": "/api/feedback",

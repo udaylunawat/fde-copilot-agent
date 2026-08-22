@@ -34,6 +34,18 @@ def test_compare_endpoint_success(client):
     assert data["execution_time_ms"] > 0
     assert data["model"] is not None
 
+def test_chat_endpoint_gemini_enterprise(client):
+    """Verify POST /api/chat handles conversational queries for Gemini Enterprise."""
+    payload = {
+        "query": "Compare Apple iPad Pro 11 vs Samsung Galaxy Tab S9",
+        "session_id": "ge-chat-session-1"
+    }
+    response = client.post("/api/chat", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert "response_markdown" in data
+    assert len(data["products_compared"]) >= 2
+
 def test_compare_endpoint_citations_accuracy(client):
     """Verify citations accurately mirror catalog SKUs and prices."""
     payload = {
@@ -87,6 +99,17 @@ def test_root_serves_matchup_ui(client):
     assert "THE RULING" in response.text
     assert "THE FORK" in response.text
 
+def test_a2a_agent_card_endpoints(client):
+    """Verify A2A Agent Card is served at root and /a2a/ paths for Gemini Enterprise."""
+    for path in ["/.well-known/agent-card.json", "/a2a/app/.well-known/agent-card.json"]:
+        response = client.get(path)
+        assert response.status_code == 200
+        data = response.json()
+        assert data["protocol"] == "a2a/v1"
+        assert "compare" in data["endpoints"]
+        assert "chat" in data["endpoints"]
+        assert "consumer-electronics-comparison" in data["capabilities"]
+
 def test_1to1_matchup_payload(client):
     """Verify POST /api/versus/compare produces full 1-to-1 Matchup structure."""
     response = client.post("/api/versus/compare", json={
@@ -105,7 +128,7 @@ def test_feedback_endpoint(client):
     payload = {
         "session_id": "test-session-fb",
         "query": "iPad Pro 11 vs Samsung Galaxy Tab S9",
-        "rating": 1,
+        "rating": 5,
         "comment": "Accurate comparison"
     }
     response = client.post("/api/feedback", json=payload)

@@ -2,35 +2,40 @@
 FastAPI Backend Application for Best Buy Catalog Comparison Agent.
 Provides REST and Streaming endpoints for user queries, feedback, telemetry, and health checks.
 """
+import json
+import logging
 import os
 import re
 import time
 import uuid
-import logging
-from typing import List, Dict, Any, Optional
 from contextlib import asynccontextmanager
+from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, status
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, FileResponse
-from fastapi.staticfiles import StaticFiles
-
+from backend.src.agent.callbacks import (
+    get_tool_cache,
+    set_tool_cache,
+)
+from backend.src.agent.versus_engine import generate_versus_comparison, get_autocomplete_suggestions
 from backend.src.config import settings
 from backend.src.models.schemas import (
-    ChatRequest, 
-    ChatResponse, 
-    CitationSource, 
-    ProductItem,
+    ChatRequest,
+    ChatResponse,
     FeedbackRequest,
     FeedbackResponse,
-    SuggestionItem
+    SuggestionItem,
+)
+from backend.src.observability.failure_harvester import failure_harvester
+from backend.src.observability.tracing import (
+    get_recent_telemetry,
+    init_tracer,
+    log_telemetry_event,
+    trace_span,
 )
 from backend.src.tools.catalog_tool import query_catalog
-from backend.src.agent.callbacks import before_tool_callback, after_tool_callback
-from backend.src.agent.versus_engine import generate_versus_comparison, get_autocomplete_suggestions
-from backend.src.observability.tracing import init_tracer, trace_span, log_telemetry_event, get_recent_telemetry
-from backend.src.observability.failure_harvester import failure_harvester
-
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 logging.basicConfig(
     level=logging.DEBUG if settings.debug else logging.INFO,
@@ -38,7 +43,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("main")
 
-from backend.src.security.guardrails import is_off_topic, classify_semantic_governance
+from backend.src.security.guardrails import classify_semantic_governance
 
 # In-memory storage for feedback
 _FEEDBACK_LOGS = []
@@ -99,11 +104,24 @@ def health_check():
     }
 
 @app.get("/.well-known/agent-card.json", tags=["A2A Interoperability"])
+@app.get("/a2a/app/.well-known/agent-card.json", tags=["A2A Interoperability"])
 def get_agent_card():
     """
     Standard A2A Agent Card conforming to Google Enterprise Agent Platform (GEAP)
     and Google Agent Registry discovery standards.
     """
+    # 1. Try loading from data directory or frontend static directory
+    for potential_path in [
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data", "agent-card.json")),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "static", "agent-card.json"))
+    ]:
+        if os.path.exists(potential_path):
+            try:
+                with open(potential_path, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception as e:
+                logger.warning(f"Failed to read agent card from {potential_path}: {e}")
+
     return {
         "name": settings.app_name,
         "version": settings.app_version,
@@ -112,6 +130,7 @@ def get_agent_card():
         "endpoints": {
             "compare": "/api/compare",
             "versus": "/api/versus/compare",
+            "chat": "/api/chat",
             "suggestions": "/api/suggestions",
             "products": "/api/products",
             "feedback": "/api/feedback",
@@ -253,6 +272,22 @@ def compare_products(request: ChatRequest):
                 model=settings.gemini_model
             )
 
+        # 2. SHA-256 L1 Cache Lookup (3.75ms SLA)
+        cache_args = {"query": query_text, "product_a": request.product_a, "product_b": request.product_b}
+        with trace_span("agent.cache_lookup", cache_args):
+            cached_result = get_tool_cache("compare_products", cache_args)
+            if cached_result:
+                exec_ms = (time.time() - start_time) * 1000
+                log_telemetry_event(
+                    endpoint="/api/versus/compare",
+                    latency_ms=exec_ms,
+                    cache_hit=True,
+                    query=query_text,
+                    products_compared=[p.name if hasattr(p, "name") else str(p) for p in getattr(cached_result, "products_compared", [])]
+                )
+                cached_result.execution_time_ms = exec_ms
+                return cached_result
+
         resp: Optional[ChatResponse] = None
 
         # Case 1: Explicit Product A and Product B provided (from Versus Dual Search inputs)
@@ -316,6 +351,9 @@ def compare_products(request: ChatRequest):
         exec_ms = (time.time() - start_time) * 1000
         resp.execution_time_ms = exec_ms
 
+        # Cache in L1 memory
+        set_tool_cache("compare_products", cache_args, resp)
+
         # Record Telemetry Event to BigQuery & in-memory buffer
         compared_names = [p.name if hasattr(p, "name") else str(p) for p in getattr(resp, "products_compared", [])]
         verdict_obj = getattr(resp, "verdict", None)
@@ -335,4 +373,4 @@ def compare_products(request: ChatRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=settings.port)
+    uvicorn.run(app, host="0.0.0.0", port=settings.port)  # nosec B104

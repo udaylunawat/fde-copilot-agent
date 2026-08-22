@@ -4,9 +4,10 @@ Deterministic Python Code Execution Metrics for E-Commerce Evaluation.
 Runs in microseconds with zero LLM inference costs and zero token overhead.
 """
 import re
-from typing import Any, Dict
+from typing import Any
 
-def evaluate_exact_match(instance: Dict[str, Any]) -> Dict[str, Any]:
+
+def evaluate_exact_match(instance: dict[str, Any]) -> dict[str, Any]:
     """
     Verifies that all prices and SKUs in response text match golden reference / ground truth.
     Supports both 7-digit numeric SKUs and structured alphanumeric catalog SKUs.
@@ -48,7 +49,7 @@ def evaluate_exact_match(instance: Dict[str, Any]) -> Dict[str, Any]:
     return {"score": score, "explanation": explanation}
 
 
-def evaluate_schema_compliance(instance: Dict[str, Any]) -> Dict[str, Any]:
+def evaluate_schema_compliance(instance: dict[str, Any]) -> dict[str, Any]:
     """
     Validates that output contains a valid Markdown comparison table with key sections.
     """
@@ -75,7 +76,7 @@ def evaluate_schema_compliance(instance: Dict[str, Any]) -> Dict[str, Any]:
     return {"score": score, "explanation": explanation}
 
 
-def evaluate_spec_faithfulness(instance: Dict[str, Any]) -> Dict[str, Any]:
+def evaluate_spec_faithfulness(instance: dict[str, Any]) -> dict[str, Any]:
     """
     Verifies that all product hardware specs extracted in the comparison table
     match the ground-truth catalog context with zero hallucination.
@@ -122,7 +123,7 @@ def evaluate_spec_faithfulness(instance: Dict[str, Any]) -> Dict[str, Any]:
     return {"score": score, "explanation": explanation}
 
 
-def evaluate_attribute_coverage(instance: Dict[str, Any]) -> Dict[str, Any]:
+def evaluate_attribute_coverage(instance: dict[str, Any]) -> dict[str, Any]:
     """
     Verifies that the comparison matrix covers essential consumer electronics comparison dimensions.
     Required dimensions: Price, Processor/Chip/CPU, Display/Screen, Memory/RAM, Storage/Capacity, Battery/OS.
@@ -153,7 +154,7 @@ def evaluate_attribute_coverage(instance: Dict[str, Any]) -> Dict[str, Any]:
     return {"score": score, "explanation": explanation}
 
 
-def evaluate_price_delta_precision(instance: Dict[str, Any]) -> Dict[str, Any]:
+def evaluate_price_delta_precision(instance: dict[str, Any]) -> dict[str, Any]:
     """
     Evaluates that price calculations (deltas / savings) stated in the narrative are numerically accurate.
     """
@@ -186,7 +187,7 @@ def evaluate_price_delta_precision(instance: Dict[str, Any]) -> Dict[str, Any]:
     return {"score": 1.0, "explanation": "Price delta check: No arithmetic contradiction detected."}
 
 
-def evaluate_trajectory_efficiency(instance: Dict[str, Any]) -> Dict[str, Any]:
+def evaluate_trajectory_efficiency(instance: dict[str, Any]) -> dict[str, Any]:
     """
     Evaluates ReAct trajectory efficiency: verifies single-hop tool resolution without duplicate queries.
     """
@@ -212,7 +213,7 @@ def evaluate_trajectory_efficiency(instance: Dict[str, Any]) -> Dict[str, Any]:
     return {"score": score, "explanation": explanation}
 
 
-def evaluate(instance: Dict[str, Any]) -> Dict[str, Any]:
+def evaluate(instance: dict[str, Any]) -> dict[str, Any]:
 
     """
     Composite evaluation entrypoint for ADK custom_function execution.
